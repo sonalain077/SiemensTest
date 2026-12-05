@@ -239,3 +239,33 @@ Each entry: what I tried → what happened (with numbers) → why → what I dec
   - Q8 ("latest"): decided with the user in entry 4.
 - Decision: **no behaviour change in Phase 5** (metrics identical: 11/13, 0 unsafe). Two scoring and design questions
   for the user are listed at the end of entry 7.
+
+### 7. Edge cases: the checklist was covered; probing past it found one real defect  (Phase 6)
+- Tried: mapped the plan's checklist (empty file, whitespace-only, no headings, empty corpus, empty / stopword-only /
+  nonsense question, k > #chunks) to existing tests. All were already covered in Phases 1–3, and the map is in the
+  docstring of `tests/test_edge_cases.py`. Then I probed **past** the checklist and added tests for what it missed:
+  - Odd corpora: an existing but empty folder, a file with undecodable bytes (replaced, not raised), `.pdf`/`.docx` in
+    the folder (ignored), and a corpus of *only* the odd fixtures, which still answers a CT-301 question with a citation.
+  - 15 odd questions through the **whole** pipeline (decide + render): control bytes, Japanese text, HTML, SQL-like
+    text, a 5,000-word question, an unknown ID next to a known one. All return a clean status and reason.
+  - The real user boundary: `python ask.py ""` exits 0 and prints ABSTAIN. A unit test can pass while the CLI crashes.
+- Result: 55 → **77 passing + 1 expected failure**. No behaviour change: report identical, 11/13, 0 unsafe.
+  Side fix: the report is now written with `\n` line endings, so it is byte-identical on Windows and Linux.
+- **Defect found: two IDs named → a silently incomplete answer.** "What are the alarm thresholds of P-104 and P-105?"
+  answers with the **P-105 line only**, and the reason says "Evidence holds 100%".
+  - Why: the evidence set is the top chunk's document only (entry 4), and named IDs are left out of coverage because
+    gate 3 handles them, so nothing checks that *every* named ID made it into the evidence. No eval question names two
+    IDs, so the metrics never saw it. That's a gap in my test set, not only in the code.
+  - Kept visible as a **strict xfail** test. It documents the limitation, and the day it's fixed the test turns XPASS
+    and fails, which forces removing the marker. Not fixed yet, because there are real options (below).
+- Smaller limitations, recorded and not acted on (each fix would be a new rule written for a case not in the eval set):
+  - One-word topic questions: "pump" gets an answer (the P-104 incident summary, because the P-105 chunk scores 0.72×
+    the top, under the 0.8 ambiguity ratio). Coverage on a one-word question is trivially 100%.
+  - Non-ASCII questions get "no content words" because the tokenizer is English-only. Safe, but the reason could be clearer.
+- **Open decisions for the user** (from entries 6–7):
+  1. *Two named IDs:* (a) build the evidence from the best chunk per named ID, (b) ask the user to ask one at a time
+     (clarify), or (c) leave it as a documented limitation. Either fix should come with a new extended question (Q14) that
+     targets it.
+  2. *Scoring strictness:* an answer currently counts as correct if it cites an expected *file*. Requiring every
+     expected *section* would turn the false Q12 pass at 0.40–0.45 into the failure it really is. Defaults are unchanged
+     (all passing answers already cite their sections).

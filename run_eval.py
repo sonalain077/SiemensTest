@@ -188,7 +188,7 @@ def main() -> None:
         report += ["```text", t, "```", ""]
 
     REPORT_PATH.parent.mkdir(exist_ok=True)
-    REPORT_PATH.write_text("\n".join(report), encoding="utf-8")
+    REPORT_PATH.write_text("\n".join(report), encoding="utf-8", newline="\n")  # same bytes on every OS
     print(f"\nReport written to {REPORT_PATH.relative_to(config.ROOT)}")
 
 

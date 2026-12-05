@@ -48,3 +48,39 @@ Each entry: what I tried → what happened (with numbers) → why → what I dec
   order (same output on every run); bad files are logged and skipped, never raised.
 - To check in Phase 2: Q2 says "March 14, 2026" but the doc says "2026-03-14", and the date is in the
   *Summary* chunk while the root cause is in a different chunk.
+
+### 3. Retrieval: hand-written BM25, a stricter metric, two measured tokenizer changes  (Phase 2)
+- Tried: BM25 (k1=1.5, b=0.75, textbook defaults, not tuned: 13 questions can't support honest tuning)
+  with the Lucene IDF `ln((N-df+0.5)/(df+0.5)+1)`. Classic IDF goes negative for terms in more than half the chunks,
+  which in a 13-chunk corpus would make matching "pump" *lower* a score. The tokenizer keeps IDs whole (`p-104`).
+- **Finding 1: the brief's metric is maxed out.** File-level Hit@1 = 6/6 on the first run, but the trace showed
+  the wrong *section* ranked first for Q2, Q9 and Q12. A metric stuck at 100% can't show improvement or regression,
+  so I added `expected_sections` to the 6 answerable questions and report section-level hits as well:
+
+  | Step (one change each) | file@1 | sec@1 | sec@3 | all_secs@3 |
+  |---|---|---|---|---|
+  | Baseline | 6/6 | 3/6 | 6/6 | 5/6 |
+  | A: drop 1-letter tokens (`pump's`→`s` matched `mm/s`) | 6/6 | 3/6 | 6/6 | 5/6 |
+  | B: + light stemming (4 suffix rules) | 6/6 | **4/6** | 6/6 | 5/6 |
+
+  - A changed no metric but cleaned the signal: Q11's noise hit (1.92) disappeared, leaving the two pump
+    sections clearly apart (4.67 / 4.62 vs 0.61). That separation is what the ambiguity check will rely on. Kept.
+  - B: Q12 Root Cause went from not in top 3 → #1 (`caused`↔`Cause`); Q1's two needed sections are now #1 and #2.
+    No unanswerable question got a stronger match. Kept. I wrote a 4-rule stemmer instead of using NLTK's Porter:
+    no dependency, and each rule can be explained.
+- **What's still wrong (and why, honestly):**
+  - Q2: Summary still beats Root Cause (6.83 vs 5.25), because the question's *identifying* words (date `14`, `2026`)
+    only appear in the Summary. BM25 can't tell which words identify the incident and which words state what is
+    being asked. Plan: in Phase 3, answer from the top chunks of the same document, not only from #1.
+  - Q9 (`changed` vs `Replace`) and Q12's Corrective Actions (`fix` vs `replaced/refilled`) are **synonym**
+    mismatches. Stemming can't fix them. I did **not** add a synonym list built from these questions: that would be
+    fitting the test set. This is the clearest case for the embeddings stretch experiment.
+- Signals noted for Phase 3 (not acted on yet):
+  - Q6: INC-2026-119 exists nowhere, yet INC-041 Root Cause scores 4.97. **A score threshold alone would answer this.**
+  - Q8: the top result wins by a wide margin (2.98 vs 1.07), so a margin-based ambiguity check would *not* ask for
+    clarification. It would answer INC-088, which happens to be the latest: right for the wrong reason.
+  - Q10: the C-202 sections match 3–4 of 6 query terms, but they miss `trip` and `limit`, the words that matter.
+    A plain "fraction of terms matched" coverage could let this through. Coverage should probably be IDF-weighted.
+- A test caught my own mistake: the hand-computed BM25 score didn't match because my test chunks had section names
+  ("S1") and **headings are part of the indexed length**. The code was correct and my test assumption was wrong. That's
+  the reason to check a formula by hand at least once.

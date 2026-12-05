@@ -7,6 +7,10 @@
     "expected_sources": [
       "pump_p104_maintenance.md"
     ],
+    "expected_sections": [
+      "pump_p104_maintenance.md § Normal Operating Envelope",
+      "pump_p104_maintenance.md § Lubrication & Seal Checks"
+    ],
     "notes": "Directly answered under Normal Operating Envelope and Lubrication & Seal Checks.",
     "set": "official"
   },
@@ -18,6 +22,9 @@
     "expected_sources": [
       "incident_inc_2026_041_p104.md"
     ],
+    "expected_sections": [
+      "incident_inc_2026_041_p104.md § Root Cause & Contributing Factors"
+    ],
     "notes": "Answered in INC-2026-041 root cause (oil drop via drain plug weep, missed check after warm casing note).",
     "set": "official"
   },
@@ -28,6 +35,9 @@
     "expected_behavior": "answer",
     "expected_sources": [
       "compressor_c202_troubleshooting.md"
+    ],
+    "expected_sections": [
+      "compressor_c202_troubleshooting.md § Elevated Vibration (> 4.5 mm/s RMS)"
     ],
     "notes": "Explicitly states C-202 uses a direct-drive rigid-spacer coupling and has no V-belts.",
     "set": "official"
@@ -91,6 +101,9 @@
     "expected_sources": [
       "pump_p104_maintenance.md"
     ],
+    "expected_sections": [
+      "pump_p104_maintenance.md § Routine Maintenance"
+    ],
     "notes": "Routine Maintenance: replace mechanical seal cartridge every 18 months (or earlier if leakage > 5 drops/min).",
     "set": "extended",
     "failure_mode": "vocabulary mismatch: question says 'changed'/'how often', doc says 'Replace ... every 18 months'; 'seal' also appears in the Lubrication & Seal Checks section, which competes"
@@ -126,6 +139,10 @@
     "expected_sources": [
       "incident_inc_2026_041_p104.md"
     ],
+    "expected_sections": [
+      "incident_inc_2026_041_p104.md § Root Cause & Contributing Factors",
+      "incident_inc_2026_041_p104.md § Corrective Actions Taken"
+    ],
     "notes": "Needs two sections of INC-2026-041: Root Cause & Contributing Factors + Corrective Actions Taken.",
     "set": "extended",
     "failure_mode": "multi-chunk answer: a single top chunk gives only half the answer"
@@ -135,7 +152,12 @@
     "type": "answerable",
     "question": "What corrective actions followed the P-104 trip, and what oil was used?",
     "expected_behavior": "answer",
-    "expected_sources": ["incident_inc_2026_041_p104.md"],
+    "expected_sources": [
+      "incident_inc_2026_041_p104.md"
+    ],
+    "expected_sections": [
+      "incident_inc_2026_041_p104.md § Corrective Actions Taken"
+    ],
     "notes": "Fully answered by ONE section of INC-2026-041: Corrective Actions Taken (refilled with ISO VG 68 oil).",
     "set": "extended",
     "failure_mode": "control for Q12: original Q12 draft, kept on purpose. Single-chunk, so it should pass even where Q12 fails; the gap between Q12 and Q13 isolates the multi-chunk problem"

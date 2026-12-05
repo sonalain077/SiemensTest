@@ -45,12 +45,31 @@ USE_STEMMING = True
 # document (needed for the ambiguity check) without pulling in noise from a 13-chunk corpus.
 TOP_K = 3
 
+# --- Decision gates (answer / clarify / abstain) ---------------------------------------------
+# Values set by reasoning before looking at results; a sensitivity sweep is reported in Phase 4.
+# With 13 questions, tuning these to the eval set would only measure how well we fit it.
+
+# Abstain if the evidence holds less than this share of the question's IDF-weighted content.
+# 0.5 = "at least half of what the question asks about must actually be in the evidence."
+MIN_COVERAGE = 0.5
+
+# A second chunk from the SAME document joins the evidence if it scores at least this share of
+# the top chunk. It lets an answer span sections (Q1 needs two) without pulling in weak matches.
+SUPPORT_RATIO = 0.5
+
+# Ask for clarification if a chunk about DIFFERENT equipment scores within 80% of the top
+# chunk: BM25 can't tell the two apart, so picking one would be a guess.
+AMBIGUITY_RATIO = 0.8
+
+# Upper limit on quoted lines per chunk, so answers stay short even in "doc" chunk mode.
+MAX_LINES_PER_CHUNK = 3
+
 # Grammatical words only: they carry no topic. Deliberately generic (not chosen by looking at
 # the eval questions). Content words like "used", "often", "latest" stay in, because whether
 # the docs contain them is real evidence.
 STOPWORDS = frozenset("""
 a an the and or but if of to in on at by for from with without as into about over under
-is are was were be been being am do does did doing has have had having
+is are was were be been being am do does did doing done has have had having
 what which who whom whose when where why how
 this that these those there here it its they them their we our you your i me my
 can could should would will shall may might must

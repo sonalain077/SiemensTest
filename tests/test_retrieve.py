@@ -30,7 +30,8 @@ def test_stopwords_and_single_letters_dropped():
 
 
 @pytest.mark.parametrize("a,b", [("caused", "cause"), ("tripped", "trip"), ("bearings", "bearing"),
-                                 ("limits", "limit"), ("temperatures", "temperature")])
+                                 ("limits", "limit"), ("temperatures", "temperature"),
+                                 ("used", "uses")])
 def test_stemming_joins_word_forms(a, b):
     assert stem(a) == stem(b)
 

@@ -84,3 +84,41 @@ Each entry: what I tried → what happened (with numbers) → why → what I dec
 - A test caught my own mistake: the hand-computed BM25 score didn't match because my test chunks had section names
   ("S1") and **headings are part of the indexed length**. The code was correct and my test assumption was wrong. That's
   the reason to check a formula by hand at least once.
+
+### 4. Decision gates: answer / clarify / abstain  (Phase 3)
+- Built 7 ordered gates, each returning a reason: empty question → unknown ID → entity filter → evidence set →
+  **coverage** → ambiguity → answer. Answers are **extractive**: copied lines, each with `[file § section]`.
+- Key design: **IDF-weighted coverage** = Σ IDF(question words found in evidence) / Σ IDF(all question words).
+  - Weighted, because Phase 2 showed Q10 matching the easy words (`compressor`) but not the ones that matter
+    (`trip`, `limit`). Unweighted, Q10 scores 0.60 and gets answered. Weighted, it scores 0.36 and is declined.
+  - A word found in **no** document gets the maximum IDF. Asymmetric on purpose: a missing "vendor part number"
+    should count heavily against answering, because a wrong answer costs more than no answer.
+  - Named IDs are excluded: gates 2–3 handle them, and after filtering they would always match.
+- Evidence set = top chunk + same-document chunks scoring ≥ 50% of it. Q2 now quotes the real root cause
+  (drain-plug weep) from a second section, although Summary ranks #1. This solves the problem noted in entry 3.
+- Ambiguity = no ID named, and a chunk about *different equipment* scores ≥ 80% of the top AND has enough coverage
+  itself. An incident counts as its equipment, so "P-104 notes" vs "P-104 incident" isn't treated as ambiguous.
+- Results, one change per row (thresholds set before the first run and never changed):
+
+  | Step | official | extended | Changed |
+  |---|---|---|---|
+  | First run | 7/8 | 3/5 | Q1, Q9, Q12 decline (all fail safe) |
+  | Fix A: stemmer `used`→`use` (4-letter `-ed` words) | **8/8** | 3/5 | Q1 0.43→0.58 ✓; Q13 0.50→0.57 (off the threshold); Q5 0.28→0.30 still declined |
+  | Fix B: `done` added to stopwords (list already had do/does/did/doing) | 8/8 | 3/5 | Q12 0.32→0.49, still declined |
+
+  Both fixes are **general bugs**: I'd fix them if I saw them in any text. Test I used: "is this fix about the
+  language, or about this question?"
+- **Remaining failures, with root causes:**
+  - Q9 (`changed` vs "Replace", cov 0.17) and Q12 (`fix` vs "replaced/refilled", cov 0.49): **vocabulary mismatch
+    (synonyms)**. Both fail *safe*: they decline instead of answering wrong. No synonym list built from the questions.
+  - **Strongest finding: Q12 (should answer) and Q8 (should not) both score 0.49.** No coverage threshold can separate
+    them. Lowering the threshold to 0.49 would "fix" Q12 and break Q8. This is where keyword evidence runs out,
+    not a tuning problem.
+- Fragile passes (be upfront about them in the walkthrough):
+  - Q8 declines at 0.49 because "latest" appears in no document. That's the right result for a defensible reason (the
+    system can't resolve "latest"), but it is 0.01 from flipping.
+  - Q13 at 0.57 and Q1 at 0.58 are close to the threshold. Phase 4 sweeps the threshold to show how sensitive this is.
+- Known output trade-off: if a question word matches a section *heading*, the whole section is quoted (Q1 also shows
+  the seal-flush line). That's noise, but nothing is made up.
+- Test that matters most: **every quoted line is a substring of its chunk** for all 13 questions. That's the grounding
+  guarantee, written as a test. 46 tests pass.

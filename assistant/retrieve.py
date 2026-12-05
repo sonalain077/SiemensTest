@@ -32,7 +32,7 @@ def stem(word: str) -> str:
     """Minimal suffix stripper: 4 rules you can say out loud, instead of a full Porter stemmer.
 
     1. plural:          bearings -> bearing, temperatures -> temperatur(e)
-    2. verb endings:    caused -> caus, bearing -> bear, tripped -> tripp
+    2. verb endings:    caused -> caus, bearing -> bear, tripped -> tripp, used -> use
     3. trailing e:      cause -> caus, temperature -> temperatur   (so 1-2 and 3 meet)
     4. double final:    tripp -> trip                               (not l/s/z: "glass", "fill")
     A suffix is only removed if at least 3 letters remain, so short words ("gas", "rms") survive.
@@ -44,6 +44,8 @@ def stem(word: str) -> str:
             if word.endswith(suf) and not word.endswith("ss") and len(word) - len(suf) >= 3:
                 word = word[: -len(suf)]
                 break
+    if word.endswith("ed") and len(word) == 4:  # "used" -> "use": too short for rule 2, keep its e
+        word = word[:-1]
     if word.endswith("e") and len(word) > 3:
         word = word[:-1]
     if len(word) > 3 and word[-1] == word[-2] and word[-1] not in "lsz":
@@ -88,6 +90,15 @@ class BM25Index:
         n = len(self.chunks)
         df = Counter(term for tf in self.tfs for term in tf)
         self.idf = {t: math.log((n - d + 0.5) / (d + 0.5) + 1) for t, d in df.items()}
+
+    def idf_of(self, term: str) -> float:
+        """IDF of any term. A term found in no chunk gets the maximum (df = 0).
+
+        Used by the coverage check: a question word the corpus never mentions is as specific as
+        a word can be, so its absence counts heavily against answering.
+        """
+        n = len(self.chunks)
+        return self.idf.get(term, math.log((n + 0.5) / 0.5 + 1))
 
     def search(self, query: str, k: int = config.TOP_K) -> list[Hit]:
         """Top-k chunks by BM25. Chunks sharing no query term are never returned."""

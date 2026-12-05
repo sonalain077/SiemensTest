@@ -1,43 +1,31 @@
 """Ask the assistant a question, or run every eval question as a one-line-each table.
 
     python ask.py "What oil grade does P-104 use?"
-    python ask.py --all
+    python ask.py --all            (full traces and metrics: python run_eval.py)
 """
 from __future__ import annotations
 
 import argparse
-import json
 
-from assistant import config
 from assistant.answer import render
-from assistant.decide import ABSTAIN, ANSWER, CLARIFY, Decider
+from assistant.decide import Decider
+from assistant.evaluate import by_set, evaluate, load_questions
 from assistant.ingest import load_corpus
 from assistant.retrieve import BM25Index
 
-# What counts as correct for each expected behaviour in eval_questions.json.
-ACCEPTED = {"answer": {ANSWER}, "abstain": {ABSTAIN}, "clarify_or_abstain": {CLARIFY, ABSTAIN}}
 
-
-def build() -> tuple[BM25Index, Decider]:
-    index = BM25Index(load_corpus())
-    return index, Decider(index)
-
-
-def run_all(index: BM25Index, decider: Decider) -> None:
-    questions = json.loads(config.EVAL_PATH.read_text(encoding="utf-8"))
-    tally: dict[str, list[bool]] = {}
+def run_all(decider: Decider) -> None:
+    rows = evaluate(decider, load_questions())
     print(f"{'id':<4} {'type':<12} {'expected':<19} {'got':<8} {'cov':>4}  ok    reason")
     print("-" * 120)
-    for q in questions:
-        d = decider.decide(q["question"])
-        ok = d.status in ACCEPTED[q["expected_behavior"]]
-        tally.setdefault(q["set"], []).append(ok)
+    for r in rows:
+        d = r.decision
         cov = f"{d.coverage:.2f}" if d.coverage is not None else "  - "
-        print(f"{q['id']:<4} {q['type']:<12} {q['expected_behavior']:<19} {d.status:<8} {cov:>4}  "
-              f"{'PASS' if ok else 'FAIL'}  {d.reason}")
+        print(f"{r.q['id']:<4} {r.q['type']:<12} {r.q['expected_behavior']:<19} {d.status:<8} {cov:>4}  "
+              f"{'PASS' if r.ok else 'FAIL'}  {d.reason}")
     print()
-    for name, oks in tally.items():
-        print(f"  {name:<9} behaviour correct: {sum(oks)}/{len(oks)}")
+    for name, s in by_set(rows).items():
+        print(f"  {name:<9} behaviour correct: {s['correct']}/{s['n']}")
 
 
 def main() -> None:
@@ -46,9 +34,10 @@ def main() -> None:
     parser.add_argument("--all", action="store_true", help="run every eval question")
     args = parser.parse_args()
 
-    index, decider = build()
+    index = BM25Index(load_corpus())
+    decider = Decider(index)
     if args.all:
-        run_all(index, decider)
+        run_all(decider)
     elif args.question is not None:
         print(render(decider.decide(args.question), index))
     else:

@@ -120,5 +120,39 @@ Each entry: what I tried → what happened (with numbers) → why → what I dec
   - Q13 at 0.57 and Q1 at 0.58 are close to the threshold. Phase 4 sweeps the threshold to show how sensitive this is.
 - Known output trade-off: if a question word matches a section *heading*, the whole section is quoted (Q1 also shows
   the seal-flush line). That's noise, but nothing is made up.
+- **Decision on Q8 (made with the user): leave it declining.** Options were (1) keep declining because "latest" can't
+  be resolved from the evidence, (2) add a rule to ask "which incident?" for broad questions with no named ID,
+  (3) answer by date (INC-2026-088, July). Chose (1): honest about what the system can't do, and it adds no rule written
+  for one question. It's reported as a fragile pass (0.49 vs threshold 0.50).
 - Test that matters most: **every quoted line is a substring of its chunk** for all 13 questions. That's the grounding
   guarantee, written as a test. 46 tests pass.
+
+### 5. Evaluation harness, and the bug the threshold sweep found  (Phase 4)
+- Built `assistant/evaluate.py` (one shared definition of "correct") and `run_eval.py` (per-question traces, metrics,
+  two experiments → `results/eval_report.md`, no timestamp, so re-runs give identical files).
+- "Correct" for an answer = the right behaviour **and** it cites an expected file. Besides accuracy I report
+  **unsafe answers** (answered when it should have declined or clarified), the number that matters most in operations,
+  and **missed answers** (the cost of caution).
+- **Result at default settings: 11/13 (official 8/8, extended 3/5), 0 unsafe answers, 2 missed (Q9, Q12).**
+  Hit@1 (file) 6/6 · Hit@3 6/6 · sec@1 4/6 · all needed sections in top 3: 5/6.
+  Abstention precision 7/9 (the 2 extra declines are Q9/Q12), recall 7/7.
+- **Finding: the sweep exposed a coupling bug.** First sweep: at MIN_COVERAGE ≥ 0.55, Q7 changed from *clarify* to an
+  **unsafe answer**. Being stricter made the system less safe.
+  - Root cause: the ambiguity gate also required each competing option to pass MIN_COVERAGE, but it scored the
+    competitor on **one chunk** (C-202: 0.53) and the top option on its **whole evidence set** (P-104 Summary + Root Cause: 1.00).
+    At 0.55 the competitor dropped out, the clarification disappeared, and the system answered about P-104 alone.
+  - Fix: decide ambiguity on retrieval strength only ("BM25 can't tell these apart"). Coverage already guards
+    whether the question has evidence at all. Default results unchanged (8/8, 3/5, 0 unsafe).
+  - The sweep afterwards is sensible: below 0.50 unsafe answers appear (Q8, Q10, Q5); **0.50–0.55 is a stable
+    plateau** with 0 unsafe and 8/8 official; above that, missed answers grow (Q1, Q13, Q2). 0 unsafe at every value ≥ 0.50.
+  - Locked in with a regression test: raising the threshold must never add an unsafe answer.
+  - Lesson: **a sensitivity sweep isn't just for picking a number. It tests whether the system behaves the way you think.**
+- **Chunking experiment (only chunk mode changed): both alternatives create an unsafe answer on Q7**, in opposite ways:
+  - `doc` (5 chunks, too large): the P-104 incident as one chunk collects `operators` + `temperature` + `high` from
+    **three different sections** and beats the compressor 2.52 vs 1.36. Mixing sections makes one document look like a
+    clear winner and **hides the ambiguity**.
+  - `bullet` (28 chunks, too small): every compressor bullet carries the same heading, so **one section fills all
+    3 top slots** and the P-104 option is pushed out. The ambiguity becomes invisible.
+  - Section chunks (default) are the only mode with 0 unsafe answers. This is the brief's hint ("small chunks lose
+    context, large ones dilute relevance") shown in real data, with the cost showing up in *safety*, not retrieval:
+    Hit@1 is 6/6 in all three modes. Possible fix for bullet mode (not built): limit the top-k to one chunk per section.

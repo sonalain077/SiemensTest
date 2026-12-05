@@ -43,8 +43,14 @@ def _display_words(query: str) -> dict[str, str]:
 
 
 class Decider:
-    def __init__(self, index: BM25Index) -> None:
+    def __init__(self, index: BM25Index, *, top_k: int = config.TOP_K,
+                 min_coverage: float = config.MIN_COVERAGE,
+                 support_ratio: float = config.SUPPORT_RATIO,
+                 ambiguity_ratio: float = config.AMBIGUITY_RATIO) -> None:
+        """Defaults come from config.py. They're arguments only so the eval can sweep them."""
         self.index = index
+        self.top_k, self.min_coverage = top_k, min_coverage
+        self.support_ratio, self.ambiguity_ratio = support_ratio, ambiguity_ratio
         # IDs mentioned anywhere in the corpus. Asking about anything else can't be answered.
         self.known_entities = {e for c in index.chunks for e in extract_entities(c.index_text)}
 
@@ -64,7 +70,7 @@ class Decider:
         hits = self.index.search(query, k=len(self.index.chunks))
         if named:                                                           # gate 3
             hits = [h for h in hits if set(h.chunk.entities) & set(named)]
-        hits = tuple(hits[: config.TOP_K])
+        hits = tuple(hits[: self.top_k])
         if not hits:
             about = f" about {', '.join(named)}" if named else ""
             return Decision(ABSTAIN, f"No passage{about} matches the question.", content)
@@ -76,15 +82,15 @@ class Decider:
         cov, missing = self._coverage(content, evidence)
         shown = _display_words(query)
         missing_words = tuple(shown.get(t, t) for t in missing)
-        if cov < config.MIN_COVERAGE:                                       # gate 5
+        if cov < self.min_coverage:                                       # gate 5
             return Decision(
                 ABSTAIN,
                 f"Evidence too weak: the best passages hold {cov:.0%} of the question's content "
-                f"(need {config.MIN_COVERAGE:.0%}). Not found: {', '.join(missing_words)}.",
+                f"(need {self.min_coverage:.0%}). Not found: {', '.join(missing_words)}.",
                 content, hits, evidence, cov, missing_words)
 
         if not named:                                                       # gate 6
-            options = self._competing_subjects(hits, content)
+            options = self._competing_subjects(hits)
             if len(options) > 1:
                 return Decision(
                     CLARIFY,
@@ -100,7 +106,7 @@ class Decider:
         """Top chunk plus strong runners-up from the same document (answers can span sections)."""
         top = hits[0]
         return tuple(h for h in hits if h is top or (
-            h.chunk.source == top.chunk.source and h.score >= config.SUPPORT_RATIO * top.score))
+            h.chunk.source == top.chunk.source and h.score >= self.support_ratio * top.score))
 
     def _coverage(self, terms: tuple[str, ...], evidence) -> tuple[float, tuple[str, ...]]:
         """IDF-weighted share of the question's terms found in the evidence, plus the missing terms."""
@@ -109,16 +115,18 @@ class Decider:
         got = sum(self.index.idf_of(t) for t in terms if t in found)
         return (got / total if total else 0.0), tuple(t for t in terms if t not in found)
 
-    def _competing_subjects(self, hits: tuple[Hit, ...], terms: tuple[str, ...]) -> tuple[Hit, ...]:
-        """Best chunk per distinct subject, kept only if it is nearly as strong as the top chunk AND
-        has enough coverage of its own. Clarification is only offered between real options."""
+    def _competing_subjects(self, hits: tuple[Hit, ...]) -> tuple[Hit, ...]:
+        """Best chunk per distinct subject, kept if it scores nearly as high as the top chunk.
+
+        Decided on retrieval strength alone ("BM25 can't tell these apart"). An earlier version also
+        required each competitor to pass MIN_COVERAGE on its own, but that compared a single chunk
+        against the top's multi-chunk evidence set, and the threshold sweep showed that raising
+        MIN_COVERAGE then removed the clarification and made Q7 an unsafe answer (JOURNAL entry 5).
+        """
         top = hits[0]
         options, seen = [top], {subject(top.chunk)}
         for h in hits[1:]:
-            if subject(h.chunk) in seen:
-                continue
-            if (h.score >= config.AMBIGUITY_RATIO * top.score
-                    and self._coverage(terms, (h,))[0] >= config.MIN_COVERAGE):
+            if subject(h.chunk) not in seen and h.score >= self.ambiguity_ratio * top.score:
                 options.append(h)
                 seen.add(subject(h.chunk))
         return tuple(options)

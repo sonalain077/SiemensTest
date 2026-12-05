@@ -26,3 +26,25 @@ Each entry: what I tried → what happened (with numbers) → why → what I dec
 - Edge-case fixtures (empty, whitespace-only, no headings) live in `tests/fixtures/`, outside the corpus, so they can't
   affect retrieval metrics.
 - Setup: venv + `requirements.txt` (pytest only; BM25 will be hand-written, so no other dependencies).
+
+### 2. Chunking: one chunk per markdown section, plus a contextual header  (Phase 1)
+- Tried: a line-by-line markdown parser (no library). H1 → doc title; `##` → new section; files with no
+  headings → paragraph chunks. Each chunk: `chunk_id, source, doc_title, section, text, entities`.
+- Result: **13 chunks** of 20–52 words each (doc mode: 5 chunks, bullet mode: 28). Fixtures: empty and
+  whitespace-only files skipped with a warning; the file without headings gives 2 paragraph chunks. 10/10 tests pass.
+- Why sections, not fixed-size windows:
+  1. The docs are already split by meaning. A section ("Lubrication & Seal Checks") is a coherent unit and
+     is exactly what an operator would cite. A 200-character window would cut through the middle of
+     "alarm threshold is 80 C, trip threshold is 92 C".
+  2. Citations stay meaningful (`pump_p104_maintenance.md § Routine Maintenance` rather than "characters 400–600").
+  3. Sizes come out naturally even (20–52 words), so no section is long enough to dilute relevance.
+- Why a contextual header (index `title + section + body`, quote only `body`): the body of INC-2026-041
+  "Root Cause & Contributing Factors" contains **neither "P-104" nor "trip"**. Indexed alone, it can't be found
+  for "What caused the P-104 trip?". A test checks this fact.
+- Why entities come from the **title**, not the body: the title says what a document is *about*. A body can
+  mention other equipment in passing ("same coupling as P-104"), and tagging that document as a P-104 doc would
+  break the entity filter later. Files without a usable title fall back to IDs found in the body.
+- Small robustness details: read with `utf-8-sig` (a Windows BOM would otherwise hide the H1); sorted file
+  order (same output on every run); bad files are logged and skipped, never raised.
+- To check in Phase 2: Q2 says "March 14, 2026" but the doc says "2026-03-14", and the date is in the
+  *Summary* chunk while the root cause is in a different chunk.

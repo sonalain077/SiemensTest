@@ -1,0 +1,3 @@
+Cooling tower fan CT-301 runs at 740 RPM.
+
+If gearbox oil temperature exceeds 85 C, stop the fan and check the oil level.

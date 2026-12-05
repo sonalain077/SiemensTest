@@ -1,0 +1,143 @@
+[
+  {
+    "id": "Q1",
+    "type": "answerable",
+    "question": "What oil grade is used for Pump P-104 bearing lubrication, and what are its bearing temperature alarm and trip limits?",
+    "expected_behavior": "answer",
+    "expected_sources": [
+      "pump_p104_maintenance.md"
+    ],
+    "notes": "Directly answered under Normal Operating Envelope and Lubrication & Seal Checks.",
+    "set": "official"
+  },
+  {
+    "id": "Q2",
+    "type": "answerable",
+    "question": "What caused the March 14, 2026 trip on Pump P-104?",
+    "expected_behavior": "answer",
+    "expected_sources": [
+      "incident_inc_2026_041_p104.md"
+    ],
+    "notes": "Answered in INC-2026-041 root cause (oil drop via drain plug weep, missed check after warm casing note).",
+    "set": "official"
+  },
+  {
+    "id": "Q3",
+    "type": "answerable",
+    "question": "Does Compressor C-202 use drive belts if vibration is elevated?",
+    "expected_behavior": "answer",
+    "expected_sources": [
+      "compressor_c202_troubleshooting.md"
+    ],
+    "notes": "Explicitly states C-202 uses a direct-drive rigid-spacer coupling and has no V-belts.",
+    "set": "official"
+  },
+  {
+    "id": "Q4",
+    "type": "unanswerable",
+    "question": "What is the PLC Modbus register address for the Pump P-104 vibration transmitter?",
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "notes": "Not mentioned anywhere in the sample documents; should abstain rather than guess.",
+    "set": "official"
+  },
+  {
+    "id": "Q5",
+    "type": "unanswerable",
+    "question": "What vendor part number is used for the Compressor C-202 anti-surge valve actuator?",
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "notes": "Anti-surge recycle valve is mentioned in INC-2026-088, but no vendor part number is provided.",
+    "set": "official"
+  },
+  {
+    "id": "Q6",
+    "type": "unanswerable",
+    "question": "What was the final post-mortem root cause report for incident INC-2026-119?",
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "notes": "Incident INC-2026-119 is not in the document set.",
+    "set": "official"
+  },
+  {
+    "id": "Q7",
+    "type": "ambiguous",
+    "question": "What should operators do when temperature is high?",
+    "expected_behavior": "clarify_or_abstain",
+    "expected_sources": [
+      "pump_p104_maintenance.md",
+      "compressor_c202_troubleshooting.md"
+    ],
+    "notes": "Ambiguous: could refer to Pump P-104 bearing temperature limits/actions or Compressor C-202 discharge temperature (> 115 C) steps.",
+    "set": "official"
+  },
+  {
+    "id": "Q8",
+    "type": "ambiguous",
+    "question": "What was the latest incident resolution?",
+    "expected_behavior": "clarify_or_abstain",
+    "expected_sources": [
+      "incident_inc_2026_041_p104.md",
+      "incident_inc_2026_088_c202.md"
+    ],
+    "notes": "Ambiguous without specifying equipment or incident ID (INC-2026-041 in March vs. INC-2026-088 in July).",
+    "set": "official"
+  },
+  {
+    "id": "Q9",
+    "type": "answerable",
+    "question": "How often should the P-104 seal be changed?",
+    "expected_behavior": "answer",
+    "expected_sources": [
+      "pump_p104_maintenance.md"
+    ],
+    "notes": "Routine Maintenance: replace mechanical seal cartridge every 18 months (or earlier if leakage > 5 drops/min).",
+    "set": "extended",
+    "failure_mode": "vocabulary mismatch: question says 'changed'/'how often', doc says 'Replace ... every 18 months'; 'seal' also appears in the Lubrication & Seal Checks section, which competes"
+  },
+  {
+    "id": "Q10",
+    "type": "unanswerable",
+    "question": "What is the bearing temperature trip limit for Compressor C-202?",
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "notes": "C-202 docs mention bearing temperature only qualitatively; trip limits exist only for P-104 (92 C) and P-105 (95 C).",
+    "set": "extended",
+    "failure_mode": "wrong-source answer: pump sections match 'bearing temperature trip' strongly but are about different equipment"
+  },
+  {
+    "id": "Q11",
+    "type": "ambiguous",
+    "question": "What is the pump's alarm threshold?",
+    "expected_behavior": "clarify_or_abstain",
+    "expected_sources": [
+      "pump_p104_maintenance.md",
+      "pump_p105_maintenance.md"
+    ],
+    "notes": "Two pumps with different alarm thresholds: P-104 = 80 C, P-105 = 85 C.",
+    "set": "extended",
+    "failure_mode": "ambiguity between similar entities"
+  },
+  {
+    "id": "Q12",
+    "type": "answerable",
+    "question": "What caused the P-104 trip and what was done to fix it?",
+    "expected_behavior": "answer",
+    "expected_sources": [
+      "incident_inc_2026_041_p104.md"
+    ],
+    "notes": "Needs two sections of INC-2026-041: Root Cause & Contributing Factors + Corrective Actions Taken.",
+    "set": "extended",
+    "failure_mode": "multi-chunk answer: a single top chunk gives only half the answer"
+  },
+  {
+    "id": "Q13",
+    "type": "answerable",
+    "question": "What corrective actions followed the P-104 trip, and what oil was used?",
+    "expected_behavior": "answer",
+    "expected_sources": ["incident_inc_2026_041_p104.md"],
+    "notes": "Fully answered by ONE section of INC-2026-041: Corrective Actions Taken (refilled with ISO VG 68 oil).",
+    "set": "extended",
+    "failure_mode": "control for Q12: original Q12 draft, kept on purpose. Single-chunk, so it should pass even where Q12 fails; the gap between Q12 and Q13 isolates the multi-chunk problem"
+  }
+]

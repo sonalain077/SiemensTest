@@ -67,6 +67,26 @@ Abstention (counting clarify as not answering), all questions: precision 7/9, re
 | 0.60 | 7/8 | 2/5 | 0 | 4 (Q1, Q9, Q12, Q13) | Q1 ✗, Q13 ✗ |
 | 0.70 | 6/8 | 2/5 | 0 | 5 (Q1, Q2, Q9, Q12, Q13) | Q1 ✗, Q2 ✗, Q13 ✗ |
 
+### 3.3 Abstain signal: coverage vs a minimum BM25 score
+
+Questions where the coverage gate alone decides (they would be answered with it switched off). A score threshold strict enough to cause no unsafe answers would decline almost everything.
+
+| id | should answer | top BM25 score | coverage |
+|---|---|---|---|
+| Q3 | yes | 14.96 | 1.00 |
+| Q5 | **no** | 9.05 | 0.30 |
+| Q13 | yes | 7.79 | 0.57 |
+| Q2 | yes | 6.83 | 0.67 |
+| Q1 | yes | 6.79 | 0.58 |
+| Q10 | **no** | 3.74 | 0.36 |
+| Q12 | yes | 3.62 | 0.49 |
+| Q8 | **no** | 2.98 | 0.49 |
+| Q9 | yes | 2.59 | 0.17 |
+| Q4 | **no** | 1.81 | 0.02 |
+
+- **top BM25 score**: to answer none of Q4, Q5, Q8, Q10 it must exceed 9.05, which still answers 1/6 answerable questions (Q3).
+- **coverage**: to answer none of Q4, Q5, Q8, Q10 it must exceed 0.49, which still answers 4/6 answerable questions (Q1, Q2, Q3, Q13).
+
 ## 4. Per-question traces
 
 ```text

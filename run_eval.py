@@ -12,7 +12,7 @@ import argparse
 
 from assistant import config
 from assistant.answer import render
-from assistant.decide import Decider
+from assistant.decide import ANSWER, Decider
 from assistant.evaluate import Row, by_set, evaluate, load_questions
 from assistant.ingest import load_corpus
 from assistant.retrieve import BM25Index
@@ -111,6 +111,36 @@ def threshold_sweep(index: BM25Index, questions: list[dict], baseline: list[Row]
     return out
 
 
+def signal_comparison(index: BM25Index, questions: list[dict]) -> list[str]:
+    """Why gate 5 uses coverage rather than a minimum BM25 score (the plan's first idea).
+
+    With the coverage gate switched off (min_coverage=0), the questions that end in an answer are
+    exactly those where gate 5 alone decides. For each signal, the strictest setting that answers
+    none of the should-not-answer questions is the highest value any of them reaches; we then count
+    how many answerable questions are still above it.
+    """
+    rows = [r for r in evaluate(Decider(index, min_coverage=0.0), questions)
+            if r.decision.status == ANSWER]
+    should = [r for r in rows if r.q["expected_behavior"] == "answer"]
+    block = [r for r in rows if r.q["expected_behavior"] != "answer"]
+    signals = {"top BM25 score": lambda r: r.decision.hits[0].score,
+               "coverage": lambda r: r.decision.coverage}
+
+    out = ["| id | should answer | top BM25 score | coverage |", "|---|---|---|---|"]
+    for r in sorted(rows, key=signals["top BM25 score"], reverse=True):
+        answerable = r.q["expected_behavior"] == "answer"
+        out.append(f"| {r.q['id']} | {'yes' if answerable else '**no**'} | "
+                   f"{r.decision.hits[0].score:.2f} | {r.decision.coverage:.2f} |")
+    out.append("")
+    for name, value in signals.items():
+        bar = max((value(r) for r in block), default=0.0)
+        kept = [r.q["id"] for r in should if value(r) > bar]
+        out.append(f"- **{name}**: to answer none of {', '.join(r.q['id'] for r in block)} it must exceed "
+                   f"{bar:.2f}, which still answers {len(kept)}/{len(should)} answerable questions "
+                   f"({', '.join(kept) or 'none'}).")
+    return out
+
+
 # --- main ------------------------------------------------------------------------------------
 
 def main() -> None:
@@ -130,7 +160,8 @@ def main() -> None:
     summary = summary_tables(stats)
     chunking = chunking_experiment(questions)
     sweep = threshold_sweep(index, questions, rows)
-    print("\n".join(summary + [""] + chunking + [""] + sweep))
+    signals = signal_comparison(index, questions)
+    print("\n".join(summary + [""] + chunking + [""] + sweep + [""] + signals))
 
     settings = (f"chunk_mode=`{config.CHUNK_MODE}` · BM25 k1={config.BM25_K1}, b={config.BM25_B} · "
                 f"top_k={config.TOP_K} · stemming={config.USE_STEMMING} · min_coverage={config.MIN_COVERAGE} · "
@@ -147,6 +178,10 @@ def main() -> None:
         "### 3.1 Chunk granularity (everything else unchanged)", "", *chunking, "",
         "### 3.2 Sensitivity of the coverage threshold", "",
         "✓ / ✗ = the question passes / fails at this threshold but not at 0.50.", "", *sweep, "",
+        "### 3.3 Abstain signal: coverage vs a minimum BM25 score", "",
+        "Questions where the coverage gate alone decides (they would be answered with it switched off). "
+        "A score threshold strict enough to cause no unsafe answers would decline almost everything.", "",
+        *signals, "",
         "## 4. Per-question traces", "",
     ]
     for t in traces:

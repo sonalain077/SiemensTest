@@ -156,3 +156,86 @@ Each entry: what I tried → what happened (with numbers) → why → what I dec
   - Section chunks (default) are the only mode with 0 unsafe answers. This is the brief's hint ("small chunks lose
     context, large ones dilute relevance") shown in real data, with the cost showing up in *safety*, not retrieval:
     Hit@1 is 6/6 in all three modes. Possible fix for bullet mode (not built): limit the top-k to one chunk per section.
+
+### 6. Miss analysis: a root cause for every failure, confirmed by experiment  (Phase 5)
+- **Method.** For each failure, go through the brief's four categories in order (chunking → ranking/vocabulary →
+  threshold → ambiguity) using the trace, and rule each one out with a number. Then confirm what's left with a
+  **probe**: the same question reworded in the documents' own vocabulary, run through the *unchanged* system. Probes
+  are not added to the eval set and change no code. They only isolate the cause. To reproduce: `python ask.py "<probe>"`.
+- **Root causes at a glance** (failures and fragile passes):
+
+  | Q | Outcome | Root cause | Evidence |
+  |---|---|---|---|
+  | Q9 | FAIL, safe (declined) | vocabulary mismatch ×2 | `changed`↔"Replace", `how often`↔"every 18 months"; probes 0.17 → 0.48 → 1.00 |
+  | Q12 | FAIL, safe (declined) | vocabulary mismatch → ranking | `fix`↔"Replaced/refilled"; Corrective Actions ranks **#4**, outside the top 3 |
+  | Q8 | fragile pass (0.49) | ambiguity (time: "latest") | no document says "latest"; 0.01 from flipping (entry 4) |
+  | Q1 | fragile pass (0.58) | vocabulary mismatch, survived | `grade`↔"VG" (VG *is* "viscosity grade"), `limits`↔"threshold" |
+  | Q13 | fragile pass (0.57) | function words | `followed`, `used` not in the evidence |
+  | Q7 | pass (fails only in the chunking experiment) | chunking | doc/bullet chunks hide the ambiguity (entry 5) |
+
+  All four of the brief's categories appear. The two real failures share one cause, and both fail **safe**.
+
+- **Deep dive: Q9 "How often should the P-104 seal be changed?"** Expected: answer from `Routine Maintenance`.
+  Got: abstain, coverage 0.17, missing `often`, `changed`.
+  ```text
+  1. 2.59  pump_p104_maintenance.md § Lubrication & Seal Checks  matched=['p-104', 'seal']
+  2. 2.27  pump_p104_maintenance.md § Routine Maintenance         matched=['p-104', 'seal']
+  3. 2.05  incident_inc_2026_041_p104.md § Corrective Actions Taken  matched=['p-104', 'seal']
+  ```
+  1. *Chunking?* No. The answer line "Replace mechanical seal cartridge every 18 months…" sits whole in one chunk.
+  2. *Ranking?* Not the blocker. Routine Maintenance is #2, from the same document as #1, so it **is** in the evidence set.
+     The right text was retrieved.
+  3. *Threshold?* No. Passing it needs MIN_COVERAGE ≤ 0.17, which would also answer Q5 (0.30), Q10 (0.36) and Q8 (0.49):
+     three unsafe answers to win one.
+  4. *Ambiguity?* No. P-104 is named, so gate 6 never runs.
+  5. *Vocabulary.* `changed` and `often` appear in **no** document, so each gets the maximum IDF (3.33) while `seal`
+     gets 1.39: coverage = 1.39 / (1.39 + 3.33 + 3.33) = 0.17. Probes, unchanged system:
+
+     | Wording | Coverage | Decision | Routine Maintenance rank |
+     |---|---|---|---|
+     | How often should the P-104 seal be **changed**? (Q9) | 0.17 | abstain | #2 |
+     | **When** should the P-104 seal be **changed**? (drops `often`) | 0.29 | abstain | – |
+     | How often should the P-104 seal be **replaced**? (fixes the synonym) | 0.48 | abstain | #1 |
+     | How often should the P-104 **mechanical** seal be **replaced**? | 0.57 | answer | #1 |
+     | **When** should the P-104 seal be **replaced**? (fixes both) | 1.00 | answer | #1 |
+
+     **Two separate mismatches, and each one alone keeps Q9 below 0.50:** a synonym (`changed`/"Replace") and question
+     phrasing (operators ask "how often", documents say "every 18 months").
+  - Fixes considered:
+    - Synonym list built from the questions: rejected, because it fits the test set. In a real plant, a glossary
+      maintained by maintenance engineers (change/replace/swap, how often/interval) would be legitimate, because it
+      comes from the domain, not from the test.
+    - Adding `often` to the stopwords: rejected. It isn't a function word, and the measured effect is 0.17 → 0.29, so
+      Q9 still fails.
+    - Lowering the threshold: rejected (three unsafe answers, above).
+    - Embeddings (stretch): the only option that targets both mismatches by design. It has to be measured on Q5/Q10 too,
+      because "close in meaning" also makes near-misses look answerable.
+  - This is the visible price of a deliberate choice (entry 4): words absent from every document get the *maximum*
+    weight, so question-phrasing words count against answering. That trades missed answers for zero unsafe ones.
+  - Decision: Q9 stays a reported failure, labelled **vocabulary mismatch**.
+
+- **Q12, the more important finding: lowering the threshold would give a wrong-half answer.**
+  - `fix` matches nothing, so `Corrective Actions` shares only `p-104`/`trip` with the question (both from its title)
+    and ranks **#4 (1.62)**, behind a pump-manual chunk.
+  - At MIN_COVERAGE 0.45 the sweep shows "Q12 ✓", but the answer then quotes Root Cause + Summary and **never says what
+    was done to fix it**. The eval counts it correct only because it checks the cited *file*. **That ✓ is a false pass.**
+  - The Q13 control (same incident, says "corrective actions") passes, which confirms that retrieval works when the
+    vocabulary matches. Label: **vocabulary mismatch causing a ranking miss**.
+  - Probe "What caused the P-104 trip and what *corrective actions were taken*?" → answer at 0.77, but it quotes only
+    Corrective Actions. Root Cause (3.62) falls below SUPPORT_RATIO × 8.00 = 4.00. The trace shows `missing=['caused']`;
+    the answer the user sees doesn't.
+  - **New limitation: coverage counts words, not question parts.** It can't tell that one half of a two-part question
+    has no evidence.
+- **Hypotheses from the plan, checked rather than assumed:**
+  - Q2 date format: *partly true*. The tokenizer splits `2026-03-14` into `2026/03/14`, so `14` and `2026` still match
+    and only `march` (doc: `03`) is lost: 0.67, versus 1.00 for the probe written with the ISO date. The second hypothesis,
+    that the date and the root cause sit in different chunks, is confirmed (Summary #1, Root Cause #2) and already handled
+    by the evidence set (entry 4).
+  - Q1 needs two sections: *confirmed* (Lubrication #1, Envelope #2, both in the evidence).
+  - Q5, a near-miss that a score threshold would let through: *confirmed, more strongly than expected*. Its top BM25
+    score (9.05) is higher than every answerable question except Q3. New report §3.3 puts numbers on it: the strictest
+    **score** threshold with zero unsafe answers still answers **1/6** answerable questions, while **coverage** answers
+    **4/6**. This is the evidence for dropping the plan's `MIN_SCORE` gate, which was never built (Phase 3 used coverage only).
+  - Q8 ("latest"): decided with the user in entry 4.
+- Decision: **no behaviour change in Phase 5** (metrics identical: 11/13, 0 unsafe). Two scoring and design questions
+  for the user are listed at the end of entry 7.

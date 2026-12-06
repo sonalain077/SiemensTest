@@ -161,5 +161,18 @@
     "notes": "Fully answered by ONE section of INC-2026-041: Corrective Actions Taken (refilled with ISO VG 68 oil).",
     "set": "extended",
     "failure_mode": "control for Q12: original Q12 draft, kept on purpose. Single-chunk, so it should pass even where Q12 fails; the gap between Q12 and Q13 isolates the multi-chunk problem"
+  },
+  {
+    "id": "Q14",
+    "type": "ambiguous",
+    "question": "What are the alarm thresholds of P-104 and P-105?",
+    "expected_behavior": "clarify_or_abstain",
+    "expected_sources": [
+      "pump_p104_maintenance.md",
+      "pump_p105_maintenance.md"
+    ],
+    "notes": "Names two pieces of equipment. Ideal: answer both (P-104 = 80 C, P-105 = 85 C). Design policy (JOURNAL entry 9): the system asks for one at a time, because answering for only one pump is a half-answer that looks complete.",
+    "set": "extended",
+    "failure_mode": "two named equipment IDs: half-answer"
   }
 ]

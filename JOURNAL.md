@@ -331,3 +331,37 @@ Each entry: what I tried → what happened (with numbers) → why → what I dec
   3. A larger labelled question set, so a semantic threshold could be calibrated honestly. 13 questions can't support it.
 - Lesson: **semantic similarity answers "is this about the same thing?"; abstention needs "does this contain the
   answer?".** On this corpus the near-misses (Q5, Q10) are exactly the questions where those two differ.
+
+### 9. Two named equipment IDs: ask one at a time (gate 2b)  (decision with the user, after Phase 6)
+- Problem (entry 7): "What are the alarm thresholds of P-104 and P-105?" answered about **P-105 only**, reporting 100 %.
+  Evidence is built from one document, and nothing checked that *every* named ID got its answer. The 13 eval questions
+  never named two IDs, so the metrics couldn't see it. First step: **Q14** (extended set) reproduces it.
+- Options and trade-offs (the user chose b):
+  - (a) best chunk per named ID, answer for both: the most useful, but it changes how evidence is built, in the core
+    of the gates, validated by one question.
+  - **(b) clarify: "ask about one at a time": chosen.** Never a half-answer; the rule is five lines and sits in front of
+    everything else, so it can't interact with the other gates.
+  - (c) document only: leaves the unsafe behaviour in place.
+- Rule: after the unknown-ID check, count the **distinct pieces of equipment** among the named IDs; more than one → clarify.
+  An incident ID stands for its equipment, so "INC-2026-041 on P-104" is **one** subject and still answers, while
+  "P-104 and INC-2026-088" (a C-202 incident) is two. Counting IDs instead of equipment would have been a bug; tests cover
+  both directions. Called "gate 2b" so existing gate numbers in reports and notes stay valid.
+- Result (nothing else changed, one variable):
+
+  | | official | extended | all | unsafe |
+  |---|---|---|---|---|
+  | Before, with Q14 added | 8/8 | 3/6 | 11/14 | **1 (Q14)** |
+  | After, gate 2b | 8/8 | **4/6** | **12/14** | **0** |
+
+  Every other row of the report is identical, including the threshold sweep (0 unsafe from 0.50 up) and the dense/hybrid
+  conclusions (entry 8). Tests: 77 + 1 expected failure → 86 passing; the expected-failure test became a real one.
+- Honest caveats:
+  - **Q14 measures a policy, not a property of the question.** The ideal answer is both thresholds; I accept "clarify" because
+    of the choice above. It's listed as `ambiguous` with that explained in its note. Option (a) stays the better long-term
+    behaviour and is named as a next step.
+  - It's conservative: any question naming two pieces of equipment is declined, even one that could be answered from a single
+    document. Fewer missed answers would need (a).
+  - It only sees IDs. "Compare the two pumps" names no ID and falls to the ambiguity gate instead.
+  - Q14 was written *after* finding the defect, so passing it proves the fix works, not that the system is complete.
+- **Deferred on purpose (user's call): stricter scoring** (an answer counts only if it cites every expected section). It would
+  turn the false Q12 pass at thresholds 0.40–0.45 into a failure. No defaults change, so it waits.

@@ -10,9 +10,9 @@ Decision rule fixed before running: replace BM25 only if 0 unsafe AND 8/8 offici
 
 | Retriever | file@1 | sec@1 | sec@3 | all_secs@3 | other-equipment chunks in top 3 (questions naming a known ID) |
 |---|---|---|---|---|---|
-| BM25 | 6/6 | 4/6 | 6/6 | 5/6 | 1/27 (Q4) |
-| hybrid | 6/6 | 5/6 | 6/6 | 5/6 | 2/27 (Q2, Q4) |
-| dense | 5/6 | 2/6 | 6/6 | 5/6 | 3/27 (Q2, Q4, Q10) |
+| BM25 | 6/6 | 4/6 | 6/6 | 5/6 | 1/30 (Q4) |
+| hybrid | 6/6 | 5/6 | 6/6 | 5/6 | 2/30 (Q2, Q4) |
+| dense | 5/6 | 2/6 | 6/6 | 5/6 | 3/30 (Q2, Q4, Q10) |
 
 ## B. End to end: retrieval × coverage
 
@@ -20,27 +20,27 @@ Lexical coverage = the baseline gate. Semantic coverage also accepts a near-syno
 
 | Retrieval | Coverage | Official | Extended | Unsafe | Missed | Answers citing all needed sections | Changes vs BM25 + lexical |
 |---|---|---|---|---|---|---|---|
-| BM25 | lexical | 8/8 | 3/5 | 0 | 2 (Q9, Q12) | 4/4 | - |
-| BM25 | semantic | 8/8 | 3/5 | 0 | 2 (Q9, Q12) | 4/4 | - |
-| hybrid | lexical | 7/8 | 3/5 | 0 | 3 (Q1, Q9, Q12) | 3/3 | Q1 ✗ |
-| hybrid | semantic | 7/8 | 3/5 | 0 | 3 (Q1, Q9, Q12) | 3/3 | Q1 ✗ |
-| dense | lexical | 7/8 | 3/5 | 0 | 3 (Q1, Q9, Q12) | 3/3 | Q1 ✗ |
-| dense | semantic | 7/8 | 3/5 | 0 | 3 (Q1, Q9, Q12) | 3/3 | Q1 ✗ |
+| BM25 | lexical | 8/8 | 4/6 | 0 | 2 (Q9, Q12) | 4/4 | - |
+| BM25 | semantic | 8/8 | 4/6 | 0 | 2 (Q9, Q12) | 4/4 | - |
+| hybrid | lexical | 7/8 | 4/6 | 0 | 3 (Q1, Q9, Q12) | 3/3 | Q1 ✗ |
+| hybrid | semantic | 7/8 | 4/6 | 0 | 3 (Q1, Q9, Q12) | 3/3 | Q1 ✗ |
+| dense | lexical | 7/8 | 4/6 | 0 | 3 (Q1, Q9, Q12) | 3/3 | Q1 ✗ |
+| dense | semantic | 7/8 | 4/6 | 0 | 3 (Q1, Q9, Q12) | 3/3 | Q1 ✗ |
 
 ## C. Sensitivity of SEMANTIC_MATCH
 
 | Retrieval | SEMANTIC_MATCH | Official | Extended | Unsafe | Missed | Complete answers |
 |---|---|---|---|---|---|---|
-| BM25 | 0.70 | 8/8 | 4/5 | 1 (Q10) | 0 | 5/6 |
-| BM25 | 0.75 | 8/8 | 4/5 | 0 | 1 (Q12) | 5/5 |
-| BM25 | 0.80 (default) | 8/8 | 3/5 | 0 | 2 (Q9, Q12) | 4/4 |
-| BM25 | 0.85 | 8/8 | 3/5 | 0 | 2 (Q9, Q12) | 4/4 |
-| BM25 | 0.90 | 8/8 | 3/5 | 0 | 2 (Q9, Q12) | 4/4 |
-| hybrid | 0.70 | 7/8 | 4/5 | 2 (Q8, Q10) | 0 | 5/6 |
-| hybrid | 0.75 | 7/8 | 4/5 | 0 | 2 (Q1, Q12) | 4/4 |
-| hybrid | 0.80 (default) | 7/8 | 3/5 | 0 | 3 (Q1, Q9, Q12) | 3/3 |
-| hybrid | 0.85 | 7/8 | 3/5 | 0 | 3 (Q1, Q9, Q12) | 3/3 |
-| hybrid | 0.90 | 7/8 | 3/5 | 0 | 3 (Q1, Q9, Q12) | 3/3 |
+| BM25 | 0.70 | 8/8 | 5/6 | 1 (Q10) | 0 | 5/6 |
+| BM25 | 0.75 | 8/8 | 5/6 | 0 | 1 (Q12) | 5/5 |
+| BM25 | 0.80 (default) | 8/8 | 4/6 | 0 | 2 (Q9, Q12) | 4/4 |
+| BM25 | 0.85 | 8/8 | 4/6 | 0 | 2 (Q9, Q12) | 4/4 |
+| BM25 | 0.90 | 8/8 | 4/6 | 0 | 2 (Q9, Q12) | 4/4 |
+| hybrid | 0.70 | 7/8 | 5/6 | 2 (Q8, Q10) | 0 | 5/6 |
+| hybrid | 0.75 | 7/8 | 5/6 | 0 | 2 (Q1, Q12) | 4/4 |
+| hybrid | 0.80 (default) | 7/8 | 4/6 | 0 | 3 (Q1, Q9, Q12) | 3/3 |
+| hybrid | 0.85 | 7/8 | 4/6 | 0 | 3 (Q1, Q9, Q12) | 3/3 |
+| hybrid | 0.90 | 7/8 | 4/6 | 0 | 3 (Q1, Q9, Q12) | 3/3 |
 
 ## D. Cosine as the abstain signal
 

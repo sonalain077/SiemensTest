@@ -53,6 +53,18 @@ class Decider:
         self.support_ratio, self.ambiguity_ratio = support_ratio, ambiguity_ratio
         # IDs mentioned anywhere in the corpus. Asking about anything else can't be answered.
         self.known_entities = {e for c in index.chunks for e in extract_entities(c.index_text)}
+        self.id_subject = self._id_subjects(index.chunks, self.known_entities)
+
+    @staticmethod
+    def _id_subjects(chunks: list[Chunk], known: set[str]) -> dict[str, tuple[str, ...]]:
+        """The equipment each ID stands for: itself, except an incident ID stands for its equipment.
+        Needed so "INC-2026-041 on P-104" counts as one subject, not two."""
+        subjects = {e: (e,) for e in known}
+        for c in chunks:
+            for e in c.entities:
+                if e.startswith("INC-"):
+                    subjects[e] = subject(c)
+        return subjects
 
     # --- the gates, in order -------------------------------------------------------------
 
@@ -67,6 +79,13 @@ class Decider:
             return Decision(ABSTAIN, f"No document mentions {', '.join(unknown)}.")
 
         content = tuple(t for t in terms if t.upper() not in named)
+        equipment = {self.id_subject[e] for e in named}
+        if len(equipment) > 1:                                              # gate 2b
+            # Evidence is built from one document, so answering would silently cover only one of
+            # them while reporting full coverage (JOURNAL entry 7). Asking is the safe, simple rule.
+            return Decision(CLARIFY, f"The question names {len(equipment)} different pieces of "
+                                     f"equipment ({', '.join(named)}). Please ask about one at a "
+                                     f"time, so the answer isn't about only one of them.", content)
         hits = self.index.search(query, k=len(self.index.chunks))
         if named:                                                           # gate 3
             hits = [h for h in hits if set(h.chunk.entities) & set(named)]

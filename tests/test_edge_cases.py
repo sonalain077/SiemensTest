@@ -91,11 +91,23 @@ def test_command_line_handles_an_empty_question(arg):
     assert result.returncode == 0 and "ABSTAIN" in result.stdout
 
 
-# --- known limitation, kept visible --------------------------------------------------------------
+# --- two named equipment IDs (JOURNAL entries 7 and 9) --------------------------------------------
 
-@pytest.mark.xfail(strict=True, reason="Known limitation (JOURNAL entry 7): with two IDs named, the evidence "
-                                       "comes from the top document only, so one pump is silently left out.")
-def test_question_naming_two_ids_is_not_answered_about_only_one(setup):
+def test_two_pieces_of_equipment_are_never_answered_about_only_one(setup):
+    """Found in Phase 6 as a half-answer reporting 100%; fixed by gate 2b (ask one at a time)."""
     d = setup[1].decide("What are the alarm thresholds of P-104 and P-105?")
-    sources = {h.chunk.source for h in d.evidence}
-    assert d.status != ANSWER or {"pump_p104_maintenance.md", "pump_p105_maintenance.md"} <= sources
+    assert d.status == CLARIFY and "P-104" in d.reason and "P-105" in d.reason
+
+
+@pytest.mark.parametrize("query", [
+    "What caused INC-2026-041 on P-104?",            # an incident and its own equipment: one subject
+    "What caused INC-2026-041?",                      # a single ID
+    "What is the alarm threshold of P-104 and P-104?",  # the same ID twice
+])
+def test_one_subject_is_not_mistaken_for_two(setup, query):
+    assert setup[1].decide(query).status == ANSWER
+
+
+def test_incident_of_another_equipment_counts_as_a_second_subject(setup):
+    """P-104 with INC-2026-088 (a C-202 incident) really is two pieces of equipment."""
+    assert setup[1].decide("Compare P-104 and INC-2026-088").status == CLARIFY

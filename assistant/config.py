@@ -75,3 +75,22 @@ this that these those there here it its they them their we our you your i me my
 can could should would will shall may might must
 any some all each other such no not only own same so than too very just
 """.split())
+
+# --- Dense / hybrid experiment (optional: requirements-dense.txt, assistant/dense.py) ---------
+# The core assistant never uses these. They exist so run_dense_experiment.py can compare.
+
+# Small English retrieval model (384-d, ~33M parameters, 65 MB, runs on CPU through ONNX). Chosen
+# once, before running: comparing several models on 13 questions would be fitting the test set.
+DENSE_MODEL = "BAAI/bge-small-en-v1.5"
+DENSE_CACHE = ROOT / ".cache" / "fastembed"   # local, git-ignored, so the download happens once
+
+# Hybrid score = ALPHA * BM25/max(BM25) + (1 - ALPHA) * min-max-scaled cosine. Equal weight,
+# not tuned. Linear fusion rather than rank fusion (RRF): the gates compare score *sizes*
+# ("nearly as strong as the top"), and RRF keeps only ranks. ALPHA = 1 reproduces BM25 exactly.
+HYBRID_ALPHA = 0.5
+
+# A question word missing from the evidence counts as found if an evidence word has cosine >= this.
+# Calibrated on generic word pairs, not on the eval questions (JOURNAL entry 8): synonyms 0.78-0.96,
+# unrelated 0.57-0.68, antonyms 0.63-0.79. Antonyms are the danger ("alarm" vs "trip" limits),
+# so the bar sits just above the highest antonym. Safety first: it loses a few true synonyms.
+SEMANTIC_MATCH = 0.80

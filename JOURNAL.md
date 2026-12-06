@@ -269,3 +269,65 @@ Each entry: what I tried → what happened (with numbers) → why → what I dec
   2. *Scoring strictness:* an answer currently counts as correct if it cites an expected *file*. Requiring every
      expected *section* would turn the false Q12 pass at 0.40–0.45 into the failure it really is. Defaults are unchanged
      (all passing answers already cite their sections).
+
+### 8. Stretch: dense and hybrid retrieval, judged by a rule fixed in advance  (Stretch)
+- Question: does semantic matching fix the remaining failures (synonyms)? Phase 5 predicted it wouldn't by retrieval
+  alone, because for Q9 the right chunk was already retrieved and the *lexical coverage gate* rejected it.
+- Setup: `fastembed` (ONNX, no PyTorch) + `BAAI/bge-small-en-v1.5` (384-d, 65 MB, chosen once, before running).
+  Optional (`requirements-dense.txt`); the core never imports it. Deterministic: two runs give a byte-identical report.
+  Two separate components, so each effect is measured alone:
+  - `HybridIndex`: *which chunks are retrieved*. Score = 0.5 × BM25/max + 0.5 × min-max-scaled cosine (not tuned).
+    Linear fusion, not RRF, because the gates compare score *sizes* and RRF keeps only ranks. A test checks that
+    alpha = 1 reproduces BM25 exactly, decision by decision.
+  - `SemanticDecider`: *whether the evidence is sufficient*. A missing question word counts as found if an evidence
+    word has cosine ≥ SEMANTIC_MATCH, and each accepted pair is written into the reason (`changed≈replace 0.77`).
+    A test checks that an unreachable bar reproduces the lexical gate exactly.
+- **SEMANTIC_MATCH calibrated before looking at the eval**, on generic word pairs: synonyms 0.78–0.96, unrelated
+  0.57–0.68, **antonyms 0.63–0.79**. Antonyms are the danger (an "alarm" limit is not a "trip" limit), so the bar is 0.80.
+- **Decision rule, written before running:** replace BM25 only if 0 unsafe AND 8/8 official AND fewer missed answers,
+  with every answer citing all the sections it needs.
+- Results (`results/dense_report.md`):
+
+  | Retrieval alone (top 3, no gates) | file@1 | sec@1 | other-equipment chunks |
+  |---|---|---|---|
+  | BM25 | 6/6 | 4/6 | 1/27 |
+  | hybrid | 6/6 | **5/6** (Q9 → Routine Maintenance #1) | 2/27 |
+  | dense | 5/6 | 2/6 | 3/27 (Q10: P-105's trip limit for a C-202 question) |
+
+  | End to end | Official | Extended | Unsafe | Missed |
+  |---|---|---|---|---|
+  | BM25 + lexical (baseline) | 8/8 | 3/5 | 0 | 2 (Q9, Q12) |
+  | BM25 + semantic (0.80) | 8/8 | 3/5 | 0 | 2, no change |
+  | hybrid + lexical / semantic | **7/8** | 3/5 | 0 | 3 (**Q1** lost) |
+  | dense + lexical / semantic | **7/8** | 3/5 | 0 | 3 (**Q1** lost) |
+
+  - Hybrid ranks *better* on its own (sec@1 5/6) but does *worse* end to end. For Q1, the incident's narrative chunks
+    (Corrective Actions, Summary) are semantically closer to "oil… bearing temperature… trip" than the dry Operating
+    Envelope list that holds the numbers. The Envelope drops out of the top 3 and coverage falls 0.58 → 0.36.
+    Root cause: **ranking**. Embeddings reward "about the same topic", not "contains the fact".
+  - Dense alone favours the short incident Summary for almost everything (Q1, Q12, Q13). It also mixes up equipment
+    more often (1 → 3 foreign chunks). The entity filter (gate 3) removes them; without it, dense would cite the wrong pump.
+  - Semantic coverage at 0.80 changes no outcome, and it already accepts a **wrong** pair: `grade≈level 0.80`
+    (oil grade ≠ oil level).
+  - **Sweep of SEMANTIC_MATCH:** at **0.75**, BM25 + semantic fixes Q9 (`often≈every 0.78`, `changed≈replace 0.77`)
+    with 0 unsafe answers, which *would* pass the rule. At **0.70** it accepts nonsense: `trip≈ticket 0.72`,
+    `limit≈load 0.74` (Q10 becomes unsafe), `fix≈plug 0.72` (Q12 answered from the wrong half), and `latest≈brief 0.70`
+    (Q8 unsafe in hybrid). Real synonyms (0.75–0.78) sit just above nonsense (0.70–0.74) and *inside* the antonym band,
+    and a wrong match (`grade≈level`) scores above them. **No bar separates good matches from bad ones.**
+  - **Cosine as the abstain signal:** zero unsafe answers needs cosine > 0.81, which keeps **1/6** answerable questions.
+    That's as bad as the BM25 score and worse than coverage (4/6). Q10 (unanswerable) scores 0.81, above Q2 (0.80).
+    Prediction confirmed: cosine measures *topic*, not *presence of the answer*.
+- Decision, by the rule: **no variant qualifies at its pre-set settings. BM25 + lexical coverage stays.**
+  - Hybrid and dense lose an official question.
+  - Semantic coverage at 0.80 gains nothing.
+  - Semantic coverage at 0.75 would qualify, but 0.75 was found *by looking at the test results*. It sits inside the
+    antonym band, 0.05 away from an unsafe answer. Adopting it would be fitting a threshold to Q9, so I report it as
+    the tempting result and don't adopt it.
+  - The code stays (optional), as the evidence for this decision.
+- What would actually address it (next steps, not built):
+  1. A glossary curated by maintenance engineers (replace/change, interval/how often): precise, auditable, domain-owned.
+  2. A model trained for "does this passage *answer* the question" (cross-encoder reranker / NLI), which is the
+     question the abstain gate actually asks.
+  3. A larger labelled question set, so a semantic threshold could be calibrated honestly. 13 questions can't support it.
+- Lesson: **semantic similarity answers "is this about the same thing?"; abstention needs "does this contain the
+  answer?".** On this corpus the near-misses (Q5, Q10) are exactly the questions where those two differ.

@@ -5,3 +5,6 @@ __pycache__/
 
 # Interview brief: not ours to publish
 *.pdf
+
+# Local model cache for the optional dense experiment
+.cache/

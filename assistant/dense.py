@@ -1,0 +1,120 @@
+"""Optional dense / hybrid experiment (PLAN stretch). Not used by the core assistant.
+
+Needs `pip install -r requirements-dense.txt` and a one-time 65 MB model download. Two ways to add
+semantic matching, tested separately so each effect can be measured on its own:
+
+1. HybridIndex: changes *which chunks are retrieved*. The score mixes BM25 with embedding cosine.
+2. SemanticDecider: changes *whether the evidence is judged sufficient*. The coverage gate also
+   accepts a near-synonym ("changed" ~ "replace") when the exact word is missing.
+
+Phase 5 showed why (2) matters: for Q9 the right chunk was already retrieved and the lexical
+coverage gate rejected it. A better retriever alone can't fix that.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import replace
+
+import numpy as np
+
+from . import config
+from .decide import Decider, Decision, _display_words
+from .ingest import Chunk
+from .retrieve import BM25Index, Hit, tokenize
+
+_WORD_RE = re.compile(r"[a-z]+")
+
+
+class Embedder:
+    """Wraps the embedding model and caches vectors, so each text is embedded once per run."""
+
+    def __init__(self, model: str = config.DENSE_MODEL) -> None:
+        from fastembed import TextEmbedding  # imported here: the core never needs it
+        self.model = TextEmbedding(model, cache_dir=str(config.DENSE_CACHE))
+        self._cache: dict[str, np.ndarray] = {}
+
+    def vectors(self, texts: list[str]) -> np.ndarray:
+        """Unit-length vectors (the model normalises them), so a dot product is the cosine."""
+        new = [t for t in dict.fromkeys(texts) if t not in self._cache]
+        for text, vec in zip(new, self.model.embed(new)):
+            self._cache[text] = np.asarray(vec, dtype=np.float64)
+        return np.array([self._cache[t] for t in texts]) if texts else np.zeros((0, 0))
+
+
+class HybridIndex(BM25Index):
+    """BM25 plus embedding cosine. alpha=1 is plain BM25, alpha=0 is dense only.
+
+    Both parts are scaled per query so the top chunk is 1, which keeps BM25's score *ratios*
+    intact (dividing by the max doesn't change them). That's why alpha=1 reproduces BM25
+    exactly, including the ratio-based gates; a test checks it.
+    """
+
+    def __init__(self, chunks: list[Chunk], embedder: Embedder,
+                 alpha: float = config.HYBRID_ALPHA) -> None:
+        super().__init__(chunks)
+        self.embedder, self.alpha = embedder, alpha
+        self.chunk_vectors = embedder.vectors([c.index_text for c in self.chunks])
+
+    def cosines(self, query: str) -> np.ndarray:
+        return self.chunk_vectors @ self.embedder.vectors([query])[0]
+
+    def search(self, query: str, k: int = config.TOP_K) -> list[Hit]:
+        terms = list(dict.fromkeys(tokenize(query)))
+        if not terms or not self.chunks or k <= 0:
+            return []  # same contract as BM25: a question with no content words finds nothing
+
+        bm25 = {id(h.chunk): h for h in super().search(query, k=len(self.chunks))}
+        top_bm25 = max((h.score for h in bm25.values()), default=0.0)
+        cos = self.cosines(query)
+        spread = float(cos.max() - cos.min())
+        cos_scaled = (cos - cos.min()) / spread if spread > 0 else np.ones_like(cos)
+
+        hits = []
+        for chunk, c, tf in zip(self.chunks, cos_scaled, self.tfs):
+            lexical = bm25[id(chunk)].score / top_bm25 if id(chunk) in bm25 else 0.0
+            score = self.alpha * lexical + (1 - self.alpha) * float(c)
+            if score > 0:
+                hits.append(Hit(chunk, score, tuple(t for t in terms if t in tf)))
+        hits.sort(key=lambda h: h.score, reverse=True)  # stable: ties keep corpus order
+        return hits[:k]
+
+
+class SemanticDecider(Decider):
+    """Same gates, but coverage also accepts near-synonyms found in the evidence.
+
+    Each soft match is written into the reason ("changed≈replaced 0.83"), so a semantic decision
+    stays as traceable as a lexical one.
+    """
+
+    def __init__(self, index: BM25Index, embedder: Embedder, *,
+                 match: float = config.SEMANTIC_MATCH, **kwargs) -> None:
+        super().__init__(index, **kwargs)
+        self.embedder, self.match = embedder, match
+        self._shown: dict[str, str] = {}
+        self._soft: dict[str, tuple[str, float]] = {}
+
+    def decide(self, query: str) -> Decision:
+        self._shown, self._soft = _display_words(query), {}
+        d = super().decide(query)
+        if not self._soft:
+            return d
+        pairs = ", ".join(f"{self._shown.get(t, t)}≈{w} {s:.2f}" for t, (w, s) in self._soft.items())
+        return replace(d, reason=f"{d.reason} Near-synonyms accepted: {pairs}.")
+
+    def _coverage(self, terms, evidence) -> tuple[float, tuple[str, ...]]:
+        found = set().union(*(h.matched for h in evidence))
+        words = sorted({w for h in evidence for w in _WORD_RE.findall(h.chunk.index_text.lower())
+                        if len(w) > 1 and w not in config.STOPWORDS})
+        if words:
+            vocab = self.embedder.vectors(words)
+            for t in terms:
+                if t in found:
+                    continue
+                sims = vocab @ self.embedder.vectors([self._shown.get(t, t)])[0]
+                best = int(np.argmax(sims))
+                if sims[best] >= self.match:
+                    self._soft[t] = (words[best], float(sims[best]))
+                    found.add(t)
+        total = sum(self.index.idf_of(t) for t in terms)
+        got = sum(self.index.idf_of(t) for t in terms if t in found)
+        return (got / total if total else 0.0), tuple(t for t in terms if t not in found)

@@ -23,6 +23,7 @@ assistant/answer.py    extractive answer + [source § section] citations
 ask.py                 CLI for one question
 run_eval.py            full eval: traces + metrics → results/eval_report.md
 assistant/dense.py     optional stretch: hybrid index + semantic coverage (fastembed, not used by the core)
+notebooks/walkthrough.ipynb  presentation: runs the real code, outputs saved (+ walkthrough.html without code)
 run_dense_experiment.py  stretch experiment → results/dense_report.md (pip install -r requirements-dense.txt)
 tests/                 pytest edge cases; fixtures/ holds empty/odd files
 data/                  working corpus + eval_questions.json (Q1–Q8 provided, Q9+ added by us)

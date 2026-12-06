@@ -33,7 +33,7 @@ JOURNAL.md             decision log: the story told in the interview
 ## Commands
 ```powershell
 python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.txt
-python ask.py "What oil grade does P-104 use?"
+python ask.py "What oil does P-104 use?"
 python run_eval.py            # traces + metrics, writes results/eval_report.md
 python -m pytest -q
 ```

@@ -95,6 +95,8 @@ tests/test_edge_cases.py  pytest robustness tests
 - **Done when:** `retrieve("oil grade P-104")` returns ranked chunks with scores.
 
 ### Phase 3 — Decide: answer / clarify / abstain (≈30 min) ← the core of the case
+> This is the plan as first written. What was built differs: gate 4 (`MIN_SCORE`) was dropped in favour of IDF-weighted coverage (JOURNAL entries 4 and 6), and gate 2b was added (entry 9).
+
 Gates applied **in order**. Each one returns a `reason` string, so every decision can be traced.
 
 | # | Gate | Rule | Targets |
@@ -155,13 +157,13 @@ stopword-only query · nonsense query (`"xyzzy"`) · `k` larger than chunk count
 
 ## 5. Definition of done (mapped to the brief)
 
-- [ ] 3–5 short docs + ~8+ questions covering answerable / unanswerable / ambiguous  *(§2)*
-- [ ] Chunking keeps source + section metadata  *(Phase 1)*
-- [ ] Explainable retrieval (BM25)  *(Phase 2)*
-- [ ] Concise answers with citations, or explicit abstention  *(Phase 3)*
-- [ ] Empty files / zero-match queries don't crash  *(Phase 6)*
-- [ ] Per-question trace: question, expected, top chunks + scores, output  *(Phase 4)*
-- [ ] At least one miss inspected, with its root cause labelled  *(Phase 5)*
-- [ ] Hit@k reported for answerable questions  *(Phase 4)*
-- [ ] README with setup, results table, assumptions, limitations  *(Phase 7)*
-- [ ] Runs locally, no paid APIs, Python 3.10+, light dependencies
+- [x] 3–5 short docs + ~8+ questions covering answerable / unanswerable / ambiguous  *(§2)*
+- [x] Chunking keeps source + section metadata  *(Phase 1)*
+- [x] Explainable retrieval (BM25)  *(Phase 2)*
+- [x] Concise answers with citations, or explicit abstention  *(Phase 3)*
+- [x] Empty files / zero-match queries don't crash  *(Phase 6)*
+- [x] Per-question trace: question, expected, top chunks + scores, output  *(Phase 4)*
+- [x] At least one miss inspected, with its root cause labelled  *(Phase 5)*
+- [x] Hit@k reported for answerable questions  *(Phase 4)*
+- [x] README with setup, results table, assumptions, limitations  *(Phase 7)*
+- [x] Runs locally, no paid APIs, Python 3.10+, light dependencies  *(tested on 3.13 only)*

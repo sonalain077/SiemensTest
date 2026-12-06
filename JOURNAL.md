@@ -365,3 +365,13 @@ Each entry: what I tried → what happened (with numbers) → why → what I dec
   - Q14 was written *after* finding the defect, so passing it proves the fix works, not that the system is complete.
 - **Deferred on purpose (user's call): stricter scoring** (an answer counts only if it cites every expected section). It would
   turn the false Q12 pass at thresholds 0.40–0.45 into a failure. No defaults change, so it waits.
+
+### 10. Write-up (README) and one example that didn't work  (Phase 7)
+- Wrote `README.md` from measured numbers only (re-ran `ask.py --all`, the test count, and every example command before quoting it).
+- **Found while checking the examples:** the command I had put in CLAUDE.md, "What oil *grade* does P-104 use?", **declines**
+  (coverage 0.48): `grade` is absent from the documents, which say "ISO VG 68". It is the same vocabulary mismatch as Q9, on a question
+  outside the eval set, and it only works inside Q1 because the other words carry the coverage. Not fixed (no synonym list built from
+  examples); the README now lists it under Limitations, and the examples use "What oil does P-104 use?", which answers.
+  Lesson: a second, independent instance of the Q9 root cause is stronger evidence than the single question that first showed it.
+- No behaviour change: 12/14, 0 unsafe, 86 tests.
+- Not done: the stricter "cites every needed section" scoring is still deferred (entry 9); the README lists it under next steps.

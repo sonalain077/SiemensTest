@@ -396,3 +396,31 @@ Each entry: what I tried → what happened (with numbers) → why → what I dec
   the formula). The flattened ratios confirm the design reason given in entry 8; if RRF were ever used here, the gates would need
   score-independent signals (rank gaps, or a reranker's score) instead of "≥ 80% of the top".
 - Not tested: a reranker, a larger embedding model, other k values (tuning k on 14 questions would be fitting).
+
+### 12. Cross-encoder reranker: best retrieval, still loses Q1, because of my own evidence rule  (Stretch, user's request)
+- Why: entry 11 tested RRF *without* the reranker that normally follows it, so it did not test the full chain
+  (`BM25 + dense → RRF → reranker → top 3`). The user pointed this out; my reply had presented the RRF verdict as if it closed the question.
+- Tried: `Xenova/ms-marco-MiniLM-L-6-v2` (80 MB, Apache-2.0, chosen once before running), reranking the top 10 candidates.
+  Two steps, one variable each: BM25 → reranker, then RRF → reranker. **Reorder only** ("option A"): hits keep their base scores, because
+  cross-encoder scores are unbounded logits and the gates' ratios (0.5, 0.8) mean nothing on them. Same decision rule as entries 8 and 11.
+- Prediction before running: better section ranking (Q2); Q9 and Q12 unchanged (the reranker doesn't change coverage); in step 2, Q1 might
+  come back if its sections are in RRF's top 10.
+- Result:
+
+  | | file@1 | sec@1 | all needed sections in top 3 | official | unsafe |
+  |---|---|---|---|---|---|
+  | BM25 (baseline) | 6/6 | 4/6 | 5/6 | **8/8** | 0 |
+  | BM25 → rerank | 5/6 | **5/6** | **6/6** | 7/8 (Q1 lost) | 0 |
+  | RRF → rerank | 5/6 | **5/6** | **6/6** | 7/8 (Q1 lost) | 0 |
+
+  The reranker gives the **best retrieval of every variant**, yet the system does worse. Q9 and Q12 unchanged, as predicted.
+- Why Q1 fails (from the trace, not guessed): the reranker puts the incident's *Corrective Actions* first, by a hair (5.14 vs 4.68 and 4.60;
+  it does mention ISO VG 68 oil and bearing temperature). **Both needed pump sections are in the top 3**, but gate 4 keeps as evidence only
+  chunks from the **same document** as the top one, so they are dropped and coverage falls 0.58 → 0.25. Root cause: the **evidence rule**,
+  not the reranker. The P-104 incident and the P-104 manual are about the same equipment; the rule doesn't know that.
+- The broader finding, which also qualifies entries 8 and 11: **the gates were designed around BM25's behaviour** (its score ratios, which
+  document comes first). Every comparison here therefore tests "does this retriever fit this decision layer?", not "which retriever is better".
+  A retriever that ranks better can still lose end to end.
+- Decision, by the rule: **BM25 stays.** Not changed, because it would be a second variable and it touches the core: build evidence from the
+  same *equipment* (`subject`, already used for incidents) instead of the same *document*. It is the natural next experiment, to be measured
+  against BM25 first, then with the reranker. Not tested: the reranker's score as the abstain signal (it would need calibration on labelled data).

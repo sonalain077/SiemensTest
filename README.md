@@ -135,9 +135,9 @@ Both failures are **vocabulary mismatch** (the brief's category) and both fail *
 |---|---|---|
 | Chunk size: section vs whole document vs bullet | Hit@1 6/6 in all three, but whole-document and bullet chunks each create 1 unsafe answer (Q7): pooled sections hide the ambiguity, or one section fills the top 3 | keep sections |
 | Coverage threshold 0.30–0.70 | Below 0.50 unsafe answers appear (Q5, Q8, Q10); 0.50–0.55 is a stable plateau with 0 unsafe; above, missed answers grow. The sweep also exposed a bug (a stricter threshold made Q7 *less* safe), fixed and covered by a regression test | keep 0.50, chosen by reasoning before the sweep |
-| Dense / hybrid retrieval (`bge-small-en-v1.5`; score fusion and rank fusion, RRF), rule fixed before running | Hybrid ranks better alone (right section first 4/6 → 5/6) but loses official Q1 end to end, and so does RRF, which also flattens the score ratios the gates read (runner-up at 0.99 of the top vs 0.76 with BM25); semantic coverage at the calibrated bar changes nothing; no similarity bar separates real synonyms from nonsense (`trip ≈ ticket`); cosine as an abstain signal keeps 1/6 answerable questions | keep BM25 + lexical coverage |
+| Dense / hybrid retrieval (`bge-small-en-v1.5`; score fusion, rank fusion RRF, and a cross-encoder reranker), rule fixed before running | Hybrid ranks better alone (right section first 4/6 → 5/6) but loses official Q1 end to end, and so does RRF, which also flattens the score ratios the gates read (runner-up at 0.99 of the top vs 0.76 with BM25); the reranker gives the best retrieval of all (every needed section in the top 3: 6/6) yet also loses Q1, because the gates keep evidence from the top chunk's document only and it puts the incident report first; semantic coverage at the calibrated bar changes nothing; no similarity bar separates real synonyms from nonsense (`trip ≈ ticket`); cosine as an abstain signal keeps 1/6 answerable questions | keep BM25 + lexical coverage |
 
-The lesson of the last row: similarity answers "is this about the same thing?", while abstaining needs "does this contain the answer?". Details in [`results/dense_report.md`](results/dense_report.md) and JOURNAL entry 8.
+The lesson of the last row: similarity answers "is this about the same thing?", while abstaining needs "does this contain the answer?". A second lesson: the gates were designed around BM25's behaviour, so these runs test whether a retriever fits this decision layer, not which retriever is best in general. Details in [`results/dense_report.md`](results/dense_report.md) and JOURNAL entry 8.
 
 ## Assumptions
 
@@ -171,9 +171,10 @@ The method carries over (measure, one variable at a time, report unsafe answers,
 ## Next steps (not built)
 
 1. A glossary of synonyms maintained by maintenance engineers (replace / change, interval / how often): precise and auditable.
-2. A cross-encoder or entailment model for "does this passage answer the question?", the question the abstain gate actually asks.
-3. A larger labelled question set, so semantic thresholds can be calibrated honestly.
-4. Answer per named equipment instead of asking for one at a time; report "cites every needed section" in the main eval.
+2. Build evidence from the same *equipment* rather than the same *document* (the reranker experiment shows why), then retest the reranker.
+3. Use a cross-encoder or entailment score for "does this passage answer the question?", the question the abstain gate actually asks (tested here only as a reorderer).
+4. A larger labelled question set, so semantic thresholds can be calibrated honestly.
+5. Answer per named equipment instead of asking for one at a time; report "cites every needed section" in the main eval.
 
 ## Repository
 

@@ -94,6 +94,14 @@ HYBRID_ALPHA = 0.5
 # gates unchanged, to check the prediction that rank fusion flattens the score ratios they rely on.
 RRF_K = 60
 
+# Cross-encoder reranker: reads question and passage together. The standard small model (80 MB,
+# Apache-2.0), chosen once before running. It reranks the top RERANK_CANDIDATES chunks of a base
+# retriever. 10 of 13 chunks is nearly the whole corpus on purpose: this tests the reranker's
+# ordering, not whether the base retriever found the candidates. ("Option A": it reorders only;
+# the gates keep the base retriever's scores, because cross-encoder scores are unbounded logits.)
+RERANK_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
+RERANK_CANDIDATES = 10
+
 # A question word missing from the evidence counts as found if an evidence word has cosine >= this.
 # Calibrated on generic word pairs, not on the eval questions (JOURNAL entry 8): synonyms 0.78-0.96,
 # unrelated 0.57-0.68, antonyms 0.63-0.79. Antonyms are the danger ("alarm" vs "trip" limits),

@@ -74,3 +74,15 @@ def test_rrf_score_is_the_sum_of_reciprocal_ranks(setup):
         if h.chunk.chunk_id in bm25_rank:
             expected += 1 / (config.RRF_K + bm25_rank[h.chunk.chunk_id])
         assert h.score == pytest.approx(expected)
+
+
+def test_reranker_only_reorders_the_base_candidates(setup):
+    """Option A: same candidates, same base scores, only the order changes (JOURNAL entry 12)."""
+    from assistant.dense import RerankIndex
+    chunks, _ = setup
+    base = BM25Index(chunks)
+    reranked = RerankIndex(base)
+    query = "What oil grade is used for Pump P-104 bearing lubrication?"
+    before = {h.chunk.chunk_id: h.score for h in base.search(query, k=config.RERANK_CANDIDATES)}
+    after = {h.chunk.chunk_id: h.score for h in reranked.search(query, k=config.RERANK_CANDIDATES)}
+    assert before == after

@@ -111,6 +111,36 @@ class RRFIndex(HybridIndex):
         hits.sort(key=lambda h: h.score, reverse=True)
         return hits[:k]
 
+
+class RerankIndex:
+    """A base retriever whose top candidates are reordered by a cross-encoder.
+
+    Reorders only ("option A"): each hit keeps its base score, so the gates still compare the base
+    retriever's score sizes. Cross-encoder scores are unbounded logits (often negative), and the gates'
+    ratios (0.5, 0.8) mean nothing on them. Everything except search() is the base index's.
+    """
+
+    def __init__(self, base: BM25Index, model: str = config.RERANK_MODEL,
+                 candidates: int = config.RERANK_CANDIDATES) -> None:
+        from fastembed.rerank.cross_encoder import TextCrossEncoder  # optional dependency
+        self.base, self.candidates = base, candidates
+        self.model = TextCrossEncoder(model, cache_dir=str(config.DENSE_CACHE))
+
+    def __getattr__(self, name: str):
+        return getattr(self.base, name)   # chunks, idf_of, tfs: unchanged from the base retriever
+
+    def rerank_scores(self, query: str, hits: list[Hit]) -> list[float]:
+        return [float(s) for s in self.model.rerank(query, [h.chunk.index_text for h in hits])]
+
+    def search(self, query: str, k: int = config.TOP_K) -> list[Hit]:
+        hits = self.base.search(query, k=len(self.base.chunks))
+        if not hits or k <= 0:
+            return []
+        head, tail = hits[: self.candidates], hits[self.candidates:]
+        scores = self.rerank_scores(query, head)
+        order = sorted(range(len(head)), key=lambda i: -scores[i])   # stable: ties keep base order
+        return ([head[i] for i in order] + tail)[:k]
+
 class SemanticDecider(Decider):
     """Same gates, but coverage also accepts near-synonyms found in the evidence.
 

@@ -8970,7 +8970,7 @@ number… anti-surge valve actuator", unanswerable) outscores most answerable qu
 <h2 id="9.-Would-semantic-search-fix-it?-Tested,-with-a-rule-fixed-beforehand">9. Would semantic search fix it? Tested, with a rule fixed beforehand<a class="anchor-link" href="#9.-Would-semantic-search-fix-it?-Tested,-with-a-rule-fixed-beforehand">¶</a></h2><p>Hypothesis: the remaining misses are synonyms, so embeddings should help. <strong>Rule written before running:</strong> replace BM25 only
 if it keeps 0 unsafe answers <em>and</em> 8/8 official <em>and</em> has fewer missed answers.</p>
 <p>Model <code>BAAI/bge-small-en-v1.5</code> (65 MB, local, deterministic) via <code>fastembed</code>. Two parts, measured separately: a <strong>hybrid
-retriever</strong> (changes which chunks are found) and a <strong>semantic coverage gate</strong> (accepts near-synonyms, each named in the reason).
+retriever</strong> (changes which chunks are found; score fusion and rank fusion, RRF) and a <strong>semantic coverage gate</strong> (accepts near-synonyms, each named in the reason).
 This part is optional and not re-run here (<code>python run_dense_experiment.py</code>); the tables below come from <code>results/dense_report.md</code>.</p>
 </div>
 </div>
@@ -8991,6 +8991,7 @@ This part is optional and not re-run here (<code>python run_dense_experiment.py<
 <th>sec@3</th>
 <th>all_secs@3</th>
 <th>other-equipment chunks in top 3 (questions naming a known ID)</th>
+<th>median score #2 / #1 (all questions)</th>
 </tr>
 </thead>
 <tbody>
@@ -9001,6 +9002,7 @@ This part is optional and not re-run here (<code>python run_dense_experiment.py<
 <td>6/6</td>
 <td>5/6</td>
 <td>1/30 (Q4)</td>
+<td>0.76</td>
 </tr>
 <tr>
 <td>hybrid</td>
@@ -9009,6 +9011,7 @@ This part is optional and not re-run here (<code>python run_dense_experiment.py<
 <td>6/6</td>
 <td>5/6</td>
 <td>2/30 (Q2, Q4)</td>
+<td>0.86</td>
 </tr>
 <tr>
 <td>dense</td>
@@ -9017,6 +9020,16 @@ This part is optional and not re-run here (<code>python run_dense_experiment.py<
 <td>6/6</td>
 <td>5/6</td>
 <td>3/30 (Q2, Q4, Q10)</td>
+<td>0.92</td>
+</tr>
+<tr>
+<td>hybrid (RRF)</td>
+<td>6/6</td>
+<td>4/6</td>
+<td>6/6</td>
+<td>5/6</td>
+<td>2/30 (Q4, Q10)</td>
+<td>0.99</td>
 </tr>
 </tbody>
 </table>
@@ -9099,6 +9112,26 @@ This part is optional and not re-run here (<code>python run_dense_experiment.py<
 <td>3/3</td>
 <td>Q1 ✗</td>
 </tr>
+<tr>
+<td>hybrid (RRF)</td>
+<td>lexical</td>
+<td>7/8</td>
+<td>4/6</td>
+<td>0</td>
+<td>3 (Q1, Q9, Q12)</td>
+<td>3/3</td>
+<td>Q1 ✗</td>
+</tr>
+<tr>
+<td>hybrid (RRF)</td>
+<td>semantic</td>
+<td>7/8</td>
+<td>4/6</td>
+<td>0</td>
+<td>3 (Q1, Q9, Q12)</td>
+<td>3/3</td>
+<td>Q1 ✗</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -9128,6 +9161,8 @@ This part is optional and not re-run here (<code>python run_dense_experiment.py<
 but 0.70 already accepts <code>trip ≈ ticket</code> and <code>limit ≈ load</code> (Q10 becomes unsafe), and a <em>wrong</em> pair (<code>grade ≈ level</code>, 0.80)
 scores above the real synonyms (0.75–0.78). No bar separates good matches from bad ones. I did not adopt 0.75: I found it by
 looking at the results, which would be fitting the threshold to Q9.</li>
+<li>Rank fusion (RRF, k = 60) loses Q1 the same way. It also flattens the score ratios the gates read: the runner-up scores
+a median 0.99 of the top, against 0.76 with BM25, so "nearly as strong as the top" stops meaning anything.</li>
 <li>As an abstain signal, cosine similarity needs a bar that keeps <strong>1/6</strong> answerable questions (coverage keeps 4/6).</li>
 </ul>
 <p><strong>Lesson:</strong> similarity answers <em>"is this about the same thing?"</em>; abstaining needs <em>"does this contain the answer?"</em>.</p>

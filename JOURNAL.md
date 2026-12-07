@@ -375,3 +375,24 @@ Each entry: what I tried → what happened (with numbers) → why → what I dec
   Lesson: a second, independent instance of the Q9 root cause is stronger evidence than the single question that first showed it.
 - No behaviour change: 12/14, 0 unsafe, 86 tests.
 - Not done: the stricter "cites every needed section" scoring is still deferred (entry 9); the README lists it under next steps.
+
+### 11. Rank fusion (RRF), end to end  (Stretch, user's request)
+- Tried: BM25 and dense rankings fused by RRF (`1/(60 + rank)` per list, k = 60 from the original paper, not tuned), with the
+  gates **unchanged** (one variable). Same decision rule as entry 8, fixed before running.
+- Prediction written before running, and how it held up:
+
+  | Prediction | Measured | |
+  |---|---|---|
+  | Score ratios flatten towards 1 | median runner-up / top = **0.99** (BM25 0.76, linear hybrid 0.86, dense 0.92) | confirmed |
+  | Evidence sets grow (every same-document chunk in the top 3 passes the 50% ratio) | Q2, Q8, Q12, Q13 gain one chunk each | confirmed |
+  | Q5 / Q10 become unsafe because evidence grows | coverage unchanged (0.30, 0.36), still declined | **wrong**: the extra chunks don't hold the missing words |
+  | Ambiguity gate fires more | Q7 offers 3 options instead of 2 (already a pass) | visible, no effect here |
+
+- Result: official **7/8** (Q1 lost), extended 4/6, 0 unsafe, 3 missed (Q1, Q9, Q12). Retrieval alone: right section first 4/6 (same as
+  BM25, below the linear hybrid's 5/6).
+- Why Q1 fails: the same ranking cause as the linear hybrid (entry 8). The dense list ranks the Operating Envelope (which holds 80 C / 92 C)
+  far below the incident chunks; fused, it leaves the top 3 and coverage drops 0.58 → 0.36.
+- Decision, by the rule: **BM25 stays.** RRF is kept in the optional experiment (`RRFIndex`, tested against an independent computation of
+  the formula). The flattened ratios confirm the design reason given in entry 8; if RRF were ever used here, the gates would need
+  score-independent signals (rank gaps, or a reranker's score) instead of "≥ 80% of the top".
+- Not tested: a reranker, a larger embedding model, other k values (tuning k on 14 questions would be fitting).

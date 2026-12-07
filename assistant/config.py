@@ -89,6 +89,11 @@ DENSE_CACHE = ROOT / ".cache" / "fastembed"   # local, git-ignored, so the downl
 # ("nearly as strong as the top"), and RRF keeps only ranks. ALPHA = 1 reproduces BM25 exactly.
 HYBRID_ALPHA = 0.5
 
+# Reciprocal Rank Fusion: score = sum over retrievers of 1 / (RRF_K + rank). 60 is the value from the
+# original paper (Cormack et al., 2009) and the usual default; not tuned. Tested end to end with the
+# gates unchanged, to check the prediction that rank fusion flattens the score ratios they rely on.
+RRF_K = 60
+
 # A question word missing from the evidence counts as found if an evidence word has cosine >= this.
 # Calibrated on generic word pairs, not on the eval questions (JOURNAL entry 8): synonyms 0.78-0.96,
 # unrelated 0.57-0.68, antonyms 0.63-0.79. Antonyms are the danger ("alarm" vs "trip" limits),

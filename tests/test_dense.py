@@ -58,3 +58,19 @@ def test_accepted_near_synonym_is_named_in_the_reason(setup):
     d = SemanticDecider(BM25Index(chunks), embedder, match=0.75).decide(
         "How often should the P-104 seal be changed?")
     assert "changed≈replace" in d.reason
+
+
+def test_rrf_score_is_the_sum_of_reciprocal_ranks(setup):
+    """Checked against an independent computation of the formula, for every chunk of one query."""
+    from assistant.dense import RRFIndex
+    chunks, embedder = setup
+    index = RRFIndex(chunks, embedder)
+    query = "What oil does P-104 use?"
+    bm25_rank = {h.chunk.chunk_id: r for r, h in enumerate(BM25Index(chunks).search(query, k=len(chunks)), 1)}
+    cos = index.cosines(query)
+    dense_rank = {chunks[i].chunk_id: r for r, i in enumerate(sorted(range(len(chunks)), key=lambda i: -cos[i]), 1)}
+    for h in index.search(query, k=len(chunks)):
+        expected = 1 / (config.RRF_K + dense_rank[h.chunk.chunk_id])
+        if h.chunk.chunk_id in bm25_rank:
+            expected += 1 / (config.RRF_K + bm25_rank[h.chunk.chunk_id])
+        assert h.score == pytest.approx(expected)

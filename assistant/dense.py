@@ -79,6 +79,38 @@ class HybridIndex(BM25Index):
         return hits[:k]
 
 
+
+class RRFIndex(HybridIndex):
+    """BM25 and dense rankings fused by Reciprocal Rank Fusion: only ranks count, not score sizes.
+
+    BM25 ranks only chunks sharing a word with the question; dense ranks every chunk. A chunk gets
+    1 / (RRF_K + rank) from each list it is in. The gates are left unchanged on purpose (one variable).
+    """
+
+    def __init__(self, chunks: list[Chunk], embedder: Embedder, k: int = config.RRF_K) -> None:
+        super().__init__(chunks, embedder, alpha=1.0)
+        self.k = k
+
+    def search(self, query: str, k: int = config.TOP_K) -> list[Hit]:
+        terms = list(dict.fromkeys(tokenize(query)))
+        if not terms or not self.chunks or k <= 0:
+            return []
+        lexical = BM25Index.search(self, query, k=len(self.chunks))
+        cos = self.cosines(query)
+        dense = sorted(range(len(self.chunks)), key=lambda i: -cos[i])   # stable: ties keep corpus order
+
+        score = [0.0] * len(self.chunks)
+        position = {id(c): i for i, c in enumerate(self.chunks)}
+        for rank, h in enumerate(lexical, 1):
+            score[position[id(h.chunk)]] += 1 / (self.k + rank)
+        for rank, i in enumerate(dense, 1):
+            score[i] += 1 / (self.k + rank)
+
+        hits = [Hit(c, s, tuple(t for t in terms if t in tf))
+                for c, s, tf in zip(self.chunks, score, self.tfs)]
+        hits.sort(key=lambda h: h.score, reverse=True)
+        return hits[:k]
+
 class SemanticDecider(Decider):
     """Same gates, but coverage also accepts near-synonyms found in the evidence.
 

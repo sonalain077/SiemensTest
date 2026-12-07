@@ -39,7 +39,7 @@ python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.
 python ask.py "What oil does P-104 use?"      # one question
 python ask.py --all                           # every eval question, one line each
 python run_eval.py                            # traces + metrics -> results/eval_report.md
-python -m pytest -q                           # 82 tests (+4 optional dense tests, skipped without fastembed)
+python -m pytest -q                           # 82 tests (+6 optional dense tests, skipped without fastembed)
 ```
 
 Optional, not needed for anything above: `pip install -r requirements-dense.txt` then `python run_dense_experiment.py`

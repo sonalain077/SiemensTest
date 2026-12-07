@@ -8,3 +8,8 @@ __pycache__/
 
 # Local model cache for the optional dense experiment
 .cache/
+
+# Personal working notes, kept out of the submission
+JOURNAL.md
+PLAN.md
+CLAUDE.md

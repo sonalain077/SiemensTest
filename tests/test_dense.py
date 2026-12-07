@@ -77,7 +77,7 @@ def test_rrf_score_is_the_sum_of_reciprocal_ranks(setup):
 
 
 def test_reranker_only_reorders_the_base_candidates(setup):
-    """Option A: same candidates, same base scores, only the order changes (JOURNAL entry 12)."""
+    """Option A: same candidates, same base scores, only the order changes."""
     from assistant.dense import RerankIndex
     chunks, _ = setup
     base = BM25Index(chunks)

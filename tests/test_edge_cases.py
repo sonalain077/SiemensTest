@@ -91,7 +91,7 @@ def test_command_line_handles_an_empty_question(arg):
     assert result.returncode == 0 and "ABSTAIN" in result.stdout
 
 
-# --- two named equipment IDs (JOURNAL entries 7 and 9) --------------------------------------------
+# --- two named equipment IDs ---------------------------------------------------------------------
 
 def test_two_pieces_of_equipment_are_never_answered_about_only_one(setup):
     """Found in Phase 6 as a half-answer reporting 100%; fixed by gate 2b (ask one at a time)."""

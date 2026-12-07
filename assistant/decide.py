@@ -82,7 +82,7 @@ class Decider:
         equipment = {self.id_subject[e] for e in named}
         if len(equipment) > 1:                                              # gate 2b
             # Evidence is built from one document, so answering would silently cover only one of
-            # them while reporting full coverage (JOURNAL entry 7). Asking is the safe, simple rule.
+            # them while reporting full coverage. Asking is the safe, simple rule.
             return Decision(CLARIFY, f"The question names {len(equipment)} different pieces of "
                                      f"equipment ({', '.join(named)}). Please ask about one at a "
                                      f"time, so the answer isn't about only one of them.", content)
@@ -140,7 +140,7 @@ class Decider:
         Decided on retrieval strength alone ("BM25 can't tell these apart"). An earlier version also
         required each competitor to pass MIN_COVERAGE on its own, but that compared a single chunk
         against the top's multi-chunk evidence set, and the threshold sweep showed that raising
-        MIN_COVERAGE then removed the clarification and made Q7 an unsafe answer (JOURNAL entry 5).
+        MIN_COVERAGE then removed the clarification and made Q7 an unsafe answer.
         """
         top = hits[0]
         options, seen = [top], {subject(top.chunk)}

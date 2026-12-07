@@ -42,6 +42,6 @@ def test_no_unsafe_answers_at_default_settings(index):
 @pytest.mark.parametrize("threshold", [0.5, 0.55, 0.6, 0.7, 0.8, 0.9])
 def test_stricter_threshold_never_adds_unsafe_answers(index, threshold):
     """Raising MIN_COVERAGE must not make the system less safe. It did once: the ambiguity gate
-    reused the threshold, and Q7 became an unsafe answer at 0.55 (JOURNAL entry 5)."""
+    reused the threshold, and Q7 became an unsafe answer at 0.55."""
     stats = by_set(evaluate(Decider(index, min_coverage=threshold), load_questions()))
     assert stats["all"]["unsafe"] == []

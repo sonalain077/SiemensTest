@@ -1,7 +1,7 @@
 """Every tunable constant in one place, each with the reason it was chosen.
 
-Rule: no magic numbers anywhere else in the code. If a value changes, the JOURNAL records why
-and what the eval numbers were before and after.
+Rule: no magic numbers anywhere else in the code. If a value changes, rerun run_eval.py and
+compare the numbers before and after.
 """
 from pathlib import Path
 
@@ -38,7 +38,8 @@ BM25_K1 = 1.5
 BM25_B = 0.75
 
 # Light suffix stripping, so word forms match: caused/cause, tripped/trip, limits/limit.
-# Measured in JOURNAL entry 3 (turning it off is the "before"). IDs and numbers are never stemmed.
+# Turning it on moved the right section to first place for 3/6 -> 4/6 answerable questions.
+# IDs and numbers are never stemmed.
 USE_STEMMING = True
 
 # Chunks passed on to the decision step. 3 is enough to see a runner-up from a different
@@ -103,7 +104,7 @@ RERANK_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
 RERANK_CANDIDATES = 10
 
 # A question word missing from the evidence counts as found if an evidence word has cosine >= this.
-# Calibrated on generic word pairs, not on the eval questions (JOURNAL entry 8): synonyms 0.78-0.96,
+# Calibrated on generic word pairs, not on the eval questions: synonyms 0.78-0.96,
 # unrelated 0.57-0.68, antonyms 0.63-0.79. Antonyms are the danger ("alarm" vs "trip" limits),
 # so the bar sits just above the highest antonym. Safety first: it loses a few true synonyms.
 SEMANTIC_MATCH = 0.80

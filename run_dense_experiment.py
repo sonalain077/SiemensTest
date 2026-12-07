@@ -3,7 +3,7 @@
     pip install -r requirements-dense.txt      # once; the model (65 MB) downloads on first run
     python run_dense_experiment.py             # writes results/dense_report.md
 
-Decision rule, fixed BEFORE running (JOURNAL entry 8): a variant replaces the BM25 baseline only if
+Decision rule, fixed before running: a variant replaces the BM25 baseline only if
 it keeps 0 unsafe answers AND 8/8 official AND has fewer missed answers, with every answer citing
 all the sections it needs.
 """

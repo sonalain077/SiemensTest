@@ -171,7 +171,7 @@
       "pump_p104_maintenance.md",
       "pump_p105_maintenance.md"
     ],
-    "notes": "Names two pieces of equipment. Ideal: answer both (P-104 = 80 C, P-105 = 85 C). Design policy (JOURNAL entry 9): the system asks for one at a time, because answering for only one pump is a half-answer that looks complete.",
+    "notes": "Names two pieces of equipment. Ideal: answer both (P-104 = 80 C, P-105 = 85 C). Design choice: the system asks for one at a time, because answering for only one pump is a half-answer that looks complete.",
     "set": "extended",
     "failure_mode": "two named equipment IDs: half-answer"
   }

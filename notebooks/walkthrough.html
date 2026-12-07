@@ -7801,11 +7801,10 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="Evidence-Grounded-Document-Assistant:-walkthrough">Evidence-Grounded Document Assistant: walkthrough<a class="anchor-link" href="#Evidence-Grounded-Document-Assistant:-walkthrough">¶</a></h1><p>A small, local assistant over short operational documents (pumps, compressors, incidents). It <strong>answers with a
-citation</strong>, or <strong>asks which equipment is meant</strong>, or <strong>declines</strong>, and every decision carries a reason.</p>
-<p><em>For a 5-minute presentation, sections 2–8 are the path; 9–10 are for questions.</em></p>
-<p><em>Constraints I kept: no paid APIs, no LLM calls, no heavy frameworks, deterministic. Everything below runs from the
-repository's own code; nothing is re-implemented in this notebook.</em></p>
+<h1 id="Evidence-grounded-document-assistant:-walkthrough">Evidence-grounded document assistant: walkthrough<a class="anchor-link" href="#Evidence-grounded-document-assistant:-walkthrough">¶</a></h1><p>A small local assistant for short operational documents (pumps, a compressor, incident reports). For each question it either
+answers with a citation, asks which equipment you mean, or says it can't answer. Each decision comes with a reason.</p>
+<p>No LLM, no paid API, no framework, and the same input always gives the same output. Everything below calls the code in the
+repository; nothing is reimplemented here.</p>
 </div>
 </div>
 </div>
@@ -7816,7 +7815,7 @@ repository's own code; nothing is re-implemented in this notebook.</em></p>
 <div class="jp-OutputArea jp-Cell-outputArea">
 <div class="jp-OutputArea-child">
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
-<p><strong>Headline.</strong> Official questions Q1–Q8: <strong>8/8</strong> correct. All 14 questions: <strong>12/14</strong>. <strong>Unsafe answers: 0</strong> (answering when it should have declined). Hit@1 / Hit@3 on answerable questions (right file): 6/6 / 6/6.</p>
+<p>Official questions Q1-Q8: 8/8 correct. All 14 questions: 12/14. Unsafe answers (answered when it should have declined): 0. Hit@1 / Hit@3 on answerable questions: 6/6 / 6/6.</p>
 </div>
 </div>
 </div>
@@ -7827,51 +7826,50 @@ repository's own code; nothing is re-implemented in this notebook.</em></p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="1.-How-the-work-was-done">1. How the work was done<a class="anchor-link" href="#1.-How-the-work-was-done">¶</a></h2><p>One rule drove every step: <strong>measure, change one variable, measure again, write it down.</strong> The decision log is
-<code>JOURNAL.md</code> (each entry: tried → result → why → decision) and the git history has one commit per phase.</p>
+<h2 id="1.-How-I-worked">1. How I worked<a class="anchor-link" href="#1.-How-I-worked">¶</a></h2><p>I kept to one routine: measure, change one thing, measure again. The git history has a commit for each step.</p>
 <table>
 <thead>
 <tr>
-<th>Phase</th>
+<th>Step</th>
 <th>What</th>
-<th>Key decision</th>
+<th>Main decision</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>0</td>
 <td>Data</td>
-<td>Keep the provided set, report it separately, <strong>extend it with a purpose</strong></td>
+<td>Keep the provided set as is, report it separately, add targeted cases</td>
 </tr>
 <tr>
 <td>1</td>
 <td>Chunking</td>
-<td>One chunk per markdown section + contextual header</td>
+<td>One chunk per markdown section, with the document title indexed</td>
 </tr>
 <tr>
 <td>2</td>
 <td>Retrieval</td>
-<td>Hand-written BM25, tokenizer that keeps IDs whole</td>
+<td>BM25 written by hand, IDs kept as single tokens</td>
 </tr>
 <tr>
 <td>3</td>
 <td>Decisions</td>
-<td>Ordered gates, <strong>coverage</strong> (not score) as the abstain signal</td>
+<td>Ordered rules, with coverage (not the BM25 score) deciding when to decline</td>
 </tr>
 <tr>
 <td>4</td>
 <td>Evaluation</td>
-<td>Report <strong>unsafe answers</strong>, sweep the thresholds</td>
+<td>Count unsafe answers, sweep the thresholds</td>
 </tr>
 <tr>
-<td>5–6</td>
+<td>5-6</td>
 <td>Misses, edge cases</td>
-<td>Root cause for every failure; probes, not guesses</td>
+<td>A root cause for each failure, checked by rewording the question</td>
 </tr>
 <tr>
-<td>Stretch</td>
-<td>Dense / hybrid</td>
-<td>Judged by a rule written <em>before</em> running</td>
+<td>Extra</td>
+<td>Semantic search</td>
+<td>Compared against a rule set before running</td>
 </tr>
 </tbody>
 </table>
@@ -7884,10 +7882,9 @@ repository's own code; nothing is re-implemented in this notebook.</em></p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="2.-Data:-keep-the-provided-set,-then-extend-it">2. Data: keep the provided set, then extend it<a class="anchor-link" href="#2.-Data:-keep-the-provided-set,-then-extend-it">¶</a></h2><p>The brief asks for <strong>short</strong> documents inside a ~2 h budget, and reviewers need to be able to check the right answers.
-Real manuals would eat the budget and teach nothing new. The provided set alone is tiny (≈10 sections), so almost any
-retriever scores 100% on it. So: <strong>keep Q1–Q8 untouched and reported on their own, and add cases that each target one
-named failure mode.</strong></p>
+<h2 id="2.-Data">2. Data<a class="anchor-link" href="#2.-Data">¶</a></h2><p>The brief asks for short documents and about two hours of work, and the reviewers should be able to check the answers easily,
+so I kept the provided set rather than bringing in real manuals. On its own it's small (about 10 sections) and almost any retriever
+gets it right, so I left Q1-Q8 untouched, report them separately, and added a few cases that each target one weakness.</p>
 </div>
 </div>
 </div>
@@ -7939,7 +7936,7 @@ named failure mode.</strong></p>
 </tr>
 </tbody>
 </table>
-<p>Added document: <code>pump_p105_maintenance.md</code>, same structure as P-104 but different numbers (alarm 85 C vs 80 C) and grease instead of oil: a deliberate look-alike.</p>
+<p>Added document: <code>pump_p105_maintenance.md</code>, same structure as P-104 but different numbers (alarm 85 C vs 80 C) and grease instead of oil, to check that the two pumps don't get mixed up.</p>
 </div>
 </div>
 </div>
@@ -7950,9 +7947,9 @@ named failure mode.</strong></p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="3.-Chunking:-one-chunk-per-section,-with-a-contextual-header">3. Chunking: one chunk per section, with a contextual header<a class="anchor-link" href="#3.-Chunking:-one-chunk-per-section,-with-a-contextual-header">¶</a></h2><p>The documents are already split by meaning. A fixed 200-character window would cut through
-<em>"alarm threshold is 80 C, trip threshold is 92 C"</em>, and citations such as
-<code>pump_p104_maintenance.md § Routine Maintenance</code> stay readable only with sections.</p>
+<h2 id="3.-Chunking">3. Chunking<a class="anchor-link" href="#3.-Chunking">¶</a></h2><p>The documents are already split into sections by topic, so I use one chunk per section. A fixed-size window would cut lines like
+"alarm threshold is 80 C, trip threshold is 92 C" in half, and section names make readable citations
+(<code>pump_p104_maintenance.md § Routine Maintenance</code>).</p>
 </div>
 </div>
 </div>
@@ -8063,8 +8060,8 @@ named failure mode.</strong></p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>The contextual header.</strong> We <em>index</em> <code>title + section + body</code> but only <em>quote</em> the body. Why: the body of the incident's
-root-cause section never says which pump it is about.</p>
+<p>I index the document title together with each section, but only quote the section text. The root-cause section of the incident
+never says which pump it's about, so without the title it couldn't be found:</p>
 </div>
 </div>
 </div>
@@ -8095,9 +8092,9 @@ Root Cause &amp; Contributing Factors
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="4.-Retrieval:-BM25,-written-by-hand">4. Retrieval: BM25, written by hand<a class="anchor-link" href="#4.-Retrieval:-BM25,-written-by-hand">¶</a></h2><p>Why lexical and not embeddings: the exact words decide here (<code>P-104</code> vs <code>P-105</code>, <code>80 C</code> vs <code>85 C</code>), and every score can
-show <strong>which words matched</strong>. Why by hand: no dependency, ~40 lines I can explain, checked against a hand-computed score
-in the tests. The tokenizer keeps IDs whole (<code>p-104</code>, not <code>p</code> + <code>104</code>) and applies a 4-rule stemmer.</p>
+<h2 id="4.-Retrieval">4. Retrieval<a class="anchor-link" href="#4.-Retrieval">¶</a></h2><p>BM25, which I wrote myself (about 40 lines, checked in the tests against a score computed by hand). I chose keyword search because
+exact tokens matter here (P-104 vs P-105, 80 C vs 85 C) and because each score shows which words matched. The tokenizer keeps IDs
+like <code>p-104</code> as one token and does light stemming.</p>
 </div>
 </div>
 </div>
@@ -8154,9 +8151,8 @@ in the tests. The tokenizer keeps IDs whole (<code>p-104</code>, not <code>p</co
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Note that the <strong>date-bearing Summary ranks first</strong>, but the root cause is in the second chunk. BM25 can't tell which
-words <em>identify</em> the incident and which state what is <em>asked</em>. That is why the answer is built from several chunks of the
-same document, not only the top one.</p>
+<p>The Summary comes first because it contains the date, but the cause is in the second chunk. BM25 can't tell the words that
+identify the incident from the words that say what's being asked, which is why the answer can use several chunks of the same document.</p>
 </div>
 </div>
 </div>
@@ -8166,7 +8162,7 @@ same document, not only the top one.</p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="5.-The-decision:-ordered-gates">5. The decision: ordered gates<a class="anchor-link" href="#5.-The-decision:-ordered-gates">¶</a></h2><p>"Abstention needs a rule, not hope." Each gate is a rule I can say out loud, and each returns a human-readable reason.</p>
+<h2 id="5.-Deciding:-answer,-ask,-or-decline">5. Deciding: answer, ask, or decline<a class="anchor-link" href="#5.-Deciding:-answer,-ask,-or-decline">¶</a></h2><p>The brief says abstention needs a rule, not hope. These are the rules, checked in order, each with a reason shown to the user.</p>
 </div>
 </div>
 </div>
@@ -8203,17 +8199,17 @@ same document, not only the top one.</p>
 </tr>
 <tr>
 <td>3</td>
-<td>It names a known ID: keep only chunks about that equipment</td>
-<td>(filter)</td>
+<td>It names a known ID</td>
+<td>keep only chunks about that equipment</td>
 </tr>
 <tr>
 <td>4</td>
 <td>Evidence = top chunk + strong chunks of the same document</td>
-<td>(build)</td>
+<td></td>
 </tr>
 <tr>
 <td>5</td>
-<td><strong>Coverage</strong> of the question's content &lt; 50%</td>
+<td>Coverage of the question's content &lt; 50%</td>
 <td>abstain</td>
 </tr>
 <tr>
@@ -8224,7 +8220,7 @@ same document, not only the top one.</p>
 <tr>
 <td>7</td>
 <td>Otherwise</td>
-<td>answer: copied lines, each with <code>[file § section]</code></td>
+<td>answer with quoted lines and their source</td>
 </tr>
 </tbody>
 </table>
@@ -8238,9 +8234,9 @@ same document, not only the top one.</p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Coverage</strong> = Σ IDF(question words found in the evidence) / Σ IDF(all question words). Weighted, because the words that
-matter (<code>trip</code>, <code>limit</code>, <code>vendor</code>) are rare. Answers are <em>extractive</em>: the quoted lines are copied word for word, and a test
-checks that for every question.</p>
+<p>Coverage is the share of the question's words found in the evidence, weighted by how rare each word is (IDF), since the words
+that matter (<code>trip</code>, <code>limit</code>, <code>vendor</code>) tend to be rare. Answers are quoted lines, and a test checks that every quoted line really
+appears in its source.</p>
 </div>
 </div>
 </div>
@@ -8297,9 +8293,8 @@ CLARIFY: The question names 2 different pieces of equipment (P-104, P-105). Plea
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="6.-Results">6. Results<a class="anchor-link" href="#6.-Results">¶</a></h2><p><em>Hit@k = an expected source appears in the top k (the brief's metric). I also report section-level hits, because file-level
-Hit@1 was already 100% and could no longer show any difference.</em> <strong>Unsafe answers</strong> matter most in operations: following a
-P-104 procedure for a C-202 problem costs far more than "I can't answer, check the manual".</p>
+<h2 id="6.-Results">6. Results<a class="anchor-link" href="#6.-Results">¶</a></h2><p>Hit@k counts the answerable questions where a right file is in the top k. It was already 6/6, so I also look at sections.
+The number I care about most is unsafe answers: following the procedure for the wrong equipment is much worse than "I can't answer".</p>
 </div>
 </div>
 </div>
@@ -8569,11 +8564,9 @@ P-104 procedure for a C-202 problem costs far more than "I can't answer, check t
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="7.-Reading-the-misses">7. Reading the misses<a class="anchor-link" href="#7.-Reading-the-misses">¶</a></h2><p>Every failure gets a root cause from the brief's categories (chunking, vocabulary mismatch, threshold, ambiguity). For each
-one I rule categories out with numbers, then <strong>confirm with a probe</strong>: the same question reworded in the documents' own
-vocabulary, run through the unchanged system.</p>
-<p><strong>Q9: "How often should the P-104 seal be changed?"</strong> The right chunk <em>is</em> retrieved (rank 2), but the coverage gate
-rejects it.</p>
+<h2 id="7.-The-misses">7. The misses<a class="anchor-link" href="#7.-The-misses">¶</a></h2><p>For each failure I went through the brief's categories (chunking, vocabulary, threshold, ambiguity), ruled them out with numbers,
+and then checked the remaining one by rewording the question with the documents' own words, without touching the code.</p>
+<p>Q9, "How often should the P-104 seal be changed?": the right chunk is retrieved (2nd), but coverage is too low.</p>
 </div>
 </div>
 </div>
@@ -8635,10 +8628,9 @@ rejects it.</p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Two stacked vocabulary mismatches:</strong> <code>changed</code> vs the document's "Replace", and <code>how often</code> vs "every 18 months". Each
-alone keeps coverage under the threshold. Not fixed, on purpose: a synonym list built from the test questions would be
-fitting the test set.</p>
-<p><strong>Q12: a threshold that "fixes" it gives a half-answer.</strong> Lowering the threshold makes Q12 pass the file-level check:</p>
+<p>There are two mismatches: "changed" vs "Replace", and "how often" vs "every 18 months". Either one alone keeps coverage under 0.50.
+I didn't add synonyms taken from the test questions, because that would only fit the test.</p>
+<p>Q12 shows why lowering the threshold isn't the answer. At 0.45 it "passes", but look at what it cites:</p>
 </div>
 </div>
 </div>
@@ -8667,8 +8659,7 @@ Needed:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>The answer cites the right file but <strong>never says what was done to fix it</strong>, so the "pass" is false. At the default (0.50)
-it declines instead, which is the honest result.</p>
+<p>Right file, but nothing about what was fixed. At 0.50 it declines, which is the more honest outcome.</p>
 </div>
 </div>
 </div>
@@ -8678,7 +8669,7 @@ it declines instead, which is the honest result.</p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="8.-Experiments">8. Experiments<a class="anchor-link" href="#8.-Experiments">¶</a></h2><h3 id="8.1-Chunk-size-(everything-else-unchanged)">8.1 Chunk size (everything else unchanged)<a class="anchor-link" href="#8.1-Chunk-size-(everything-else-unchanged)">¶</a></h3>
+<h2 id="8.-Experiments">8. Experiments<a class="anchor-link" href="#8.-Experiments">¶</a></h2><h3 id="Chunk-size">Chunk size<a class="anchor-link" href="#Chunk-size">¶</a></h3>
 </div>
 </div>
 </div>
@@ -8741,11 +8732,11 @@ it declines instead, which is the honest result.</p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Hit@1 is 6/6 in every mode: <strong>retrieval can't tell them apart, safety can.</strong> Whole-document chunks pool words from three
-sections and hide the ambiguity in Q7; bullet chunks let one section fill the entire top 3. Section chunks are the only mode with
-0 unsafe answers.</p>
-<h3 id="8.2-How-sensitive-is-the-coverage-threshold?">8.2 How sensitive is the coverage threshold?<a class="anchor-link" href="#8.2-How-sensitive-is-the-coverage-threshold?">¶</a></h3><p>Chosen by reasoning before any results existed; the sweep tests it. It also exposed a <strong>real bug</strong>: raising the threshold once
-made the system <em>less</em> safe (the ambiguity gate reused it). Fixed, and locked in with a regression test.</p>
+<p>All three give the right file first every time, so retrieval metrics can't separate them, but safety can. Whole documents mix
+three sections and hide that Q7 is ambiguous; single bullets let one section take the whole top 3. Only section chunks have no
+unsafe answer.</p>
+<h3 id="Coverage-threshold">Coverage threshold<a class="anchor-link" href="#Coverage-threshold">¶</a></h3><p>I picked 0.50 before running anything; the sweep is there to check it. It also found a bug: raising the threshold once turned Q7
+into an unsafe answer, because the ambiguity rule reused it. That's fixed and covered by a test.</p>
 </div>
 </div>
 </div>
@@ -8856,10 +8847,9 @@ made the system <em>less</em> safe (the ambiguity gate reused it). Fixed, and lo
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Reading it: below 0.50 unsafe answers appear (Q5, Q8, Q10); <strong>0.50–0.55 is a stable plateau</strong> with 0 unsafe; above it, missed answers
-grow. I did <em>not</em> lower the threshold to 0.49 to rescue Q12: Q8 (should decline) scores the same 0.49, so no threshold can
-separate them. That is where keyword evidence runs out.</p>
-<h3 id="8.3-Why-coverage-and-not-a-minimum-BM25-score">8.3 Why coverage and not a minimum BM25 score<a class="anchor-link" href="#8.3-Why-coverage-and-not-a-minimum-BM25-score">¶</a></h3>
+<p>Below 0.50, unsafe answers appear (Q5, Q8, Q10). 0.50 and 0.55 give the same result, and above that it starts declining questions
+it could answer. Lowering it to 0.49 to save Q12 would also let Q8 through, since both sit at 0.49, so no threshold separates them.</p>
+<h3 id="Coverage-vs.-a-minimum-BM25-score">Coverage vs. a minimum BM25 score<a class="anchor-link" href="#Coverage-vs.-a-minimum-BM25-score">¶</a></h3>
 </div>
 </div>
 </div>
@@ -8956,8 +8946,8 @@ separate them. That is where keyword evidence runs out.</p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>A BM25 score measures how well a passage <strong>matches</strong>; it doesn't measure whether the question is <strong>answered</strong>. Q5 ("vendor part
-number… anti-surge valve actuator", unanswerable) outscores most answerable questions, because it matches the <em>topic</em> strongly.</p>
+<p>A BM25 score says how well a passage matches, not whether it answers the question. Q5 (a vendor part number that isn't in the
+documents) scores higher than most answerable questions because it matches the topic well.</p>
 </div>
 </div>
 </div>
@@ -8967,15 +8957,15 @@ number… anti-surge valve actuator", unanswerable) outscores most answerable qu
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="9.-Would-semantic-search-fix-it?-Tested,-with-a-rule-fixed-beforehand">9. Would semantic search fix it? Tested, with a rule fixed beforehand<a class="anchor-link" href="#9.-Would-semantic-search-fix-it?-Tested,-with-a-rule-fixed-beforehand">¶</a></h2><p>Hypothesis: the remaining misses are synonyms, so embeddings should help. <strong>Rule written before running:</strong> replace BM25 only
-if it keeps 0 unsafe answers <em>and</em> 8/8 official <em>and</em> has fewer missed answers.</p>
-<p>Model <code>BAAI/bge-small-en-v1.5</code> (65 MB, local, deterministic) via <code>fastembed</code>. Three parts, each measured separately:</p>
+<h2 id="9.-Would-semantic-search-help?">9. Would semantic search help?<a class="anchor-link" href="#9.-Would-semantic-search-help?">¶</a></h2><p>The remaining misses are synonyms, so embeddings seemed worth trying. Before running, I fixed the rule: switch only if there are
+still no unsafe answers, still 8/8 official, and fewer missed answers.</p>
+<p>I tried three things separately, using <code>fastembed</code> with small local models:</p>
 <ul>
-<li>a <strong>hybrid retriever</strong>, which changes which chunks are found (score fusion, and rank fusion RRF);</li>
-<li>a <strong>cross-encoder reranker</strong> (<code>ms-marco-MiniLM-L-6-v2</code>, 80 MB), which reads question and passage together and reorders the top 10;</li>
-<li>a <strong>semantic coverage gate</strong>, which accepts near-synonyms, each named in the reason.
-This part is optional and not re-run here (<code>python run_dense_experiment.py</code>); the tables below come from <code>results/dense_report.md</code>.</li>
+<li>mixing BM25 with embeddings (<code>bge-small-en-v1.5</code>), by score and by rank (RRF);</li>
+<li>a cross-encoder reranker (<code>ms-marco-MiniLM-L-6-v2</code>) that rereads the top 10 with the question;</li>
+<li>letting the coverage check accept near-synonyms.</li>
 </ul>
+<p>These aren't rerun here (<code>python run_dense_experiment.py</code>); the tables come from <code>results/dense_report.md</code>.</p>
 </div>
 </div>
 </div>
@@ -9215,24 +9205,21 @@ This part is optional and not re-run here (<code>python run_dense_experiment.py<
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Verdict: BM25 + lexical coverage stays.</strong></p>
+<p>None of them met the rule, so I kept BM25 with the keyword coverage check.</p>
 <ul>
-<li>The hybrid <em>ranks</em> better alone (right section first: 4/6 → 5/6) but <strong>loses official Q1</strong> end to end: embeddings reward
-"about the same topic", so the incident narrative outranks the dry list that holds the numbers.</li>
-<li>Semantic coverage at the bar calibrated beforehand (0.80) changes nothing. A bar of 0.75 would fix Q9 with 0 unsafe answers,
-but 0.70 already accepts <code>trip ≈ ticket</code> and <code>limit ≈ load</code> (Q10 becomes unsafe), and a <em>wrong</em> pair (<code>grade ≈ level</code>, 0.80)
-scores above the real synonyms (0.75–0.78). No bar separates good matches from bad ones. I did not adopt 0.75: I found it by
-looking at the results, which would be fitting the threshold to Q9.</li>
-<li>Rank fusion (RRF, k = 60) loses Q1 the same way. It also flattens the score ratios the gates read: the runner-up scores
-a median 0.99 of the top, against 0.76 with BM25, so "nearly as strong as the top" stops meaning anything.</li>
-<li>The <strong>reranker gives the best retrieval of all</strong> (every needed section in the top 3: 6/6) and <strong>still loses Q1</strong>. The trace shows why:
-it puts the incident's <em>Corrective Actions</em> first (5.14 vs 4.68), and gate 4 keeps evidence from the top chunk's <strong>document</strong>
-only, so both needed pump-manual sections are dropped although they are in the top 3. The fault is my evidence rule, not the reranker.</li>
-<li>As an abstain signal, cosine similarity needs a bar that keeps <strong>1/6</strong> answerable questions (coverage keeps 4/6).</li>
+<li>Mixing in embeddings ranks a little better on its own but loses Q1: the incident report reads closer to the question than the
+dry list that has the numbers.</li>
+<li>RRF loses Q1 too, and gives the top results almost identical scores (the 2nd scores 0.99 of the 1st, against 0.76 with BM25),
+which my rules rely on.</li>
+<li>The reranker ranks best of all (every needed section in the top 3), and still loses Q1. It puts the incident's corrective actions
+first, and rule 4 only keeps evidence from that document, so the two pump-manual sections are dropped. That's my rule's fault,
+not the reranker's.</li>
+<li>Accepting near-synonyms doesn't work either: at 0.75 Q9 would pass, but at 0.70 it already accepts <code>trip</code> ~ <code>ticket</code> and
+<code>limit</code> ~ <code>load</code>, and a wrong pair (<code>grade</code> ~ <code>level</code>) scores above real synonyms. I found 0.75 by looking at the results, so I didn't use it.</li>
+<li>Used as the signal for declining, the cosine score keeps only 1 of the 6 answerable questions (coverage keeps 4).</li>
 </ul>
-<p><strong>Lessons.</strong> Similarity answers <em>"is this about the same thing?"</em>; abstaining needs <em>"does this contain the answer?"</em>.
-And the gates were designed around BM25's behaviour, so these runs test whether a retriever <em>fits this decision layer</em>, not which
-retriever is best in general: a better ranking can still lose end to end.</p>
+<p>What I take from it: similarity tells you a passage is about the same thing, not that it contains the answer. And since my rules
+were built around BM25, a better ranker doesn't help by itself; rule 4 would have to change too.</p>
 </div>
 </div>
 </div>
@@ -9242,54 +9229,52 @@ retriever is best in general: a better ranking can still lose end to end.</p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="10.-Limitations:-what-holds-at-scale-and-what-doesn't">10. Limitations: what holds at scale and what doesn't<a class="anchor-link" href="#10.-Limitations:-what-holds-at-scale-and-what-doesn't">¶</a></h2><p>The <strong>method</strong> (measure, one variable at a time, report unsafe answers, sweep thresholds, fix the decision rule before testing)
-carries over. The <strong>numbers</strong> don't: 13 chunks and 14 questions can't validate a threshold.</p>
+<h2 id="10.-Limitations">10. Limitations<a class="anchor-link" href="#10.-Limitations">¶</a></h2><p>The way of working carries over to a bigger system. The exact numbers don't: 13 chunks and 14 questions are too few to trust a threshold.</p>
 <table>
 <thead>
 <tr>
 <th>Part</th>
-<th>Why it won't hold at scale</th>
+<th>At a larger scale</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>MIN_COVERAGE</code>, <code>AMBIGUITY_RATIO</code></td>
-<td>Depend on IDF, which depends on corpus size and content (adding one document moved Q8's coverage 0.46 → 0.49). They're justified starting points, to be recalibrated on a larger labelled set.</td>
+<td>The thresholds</td>
+<td>They depend on the corpus's word statistics. Adding one document already moved Q8 from 0.46 to 0.49</td>
 </tr>
 <tr>
-<td>"Absent word = maximum IDF"</td>
-<td>In a small corpus most question words are absent; in a large one almost every word exists somewhere, so the gate gets easier to pass.</td>
+<td>Max weight for unknown words</td>
+<td>In a big corpus almost every word appears somewhere, so the check gets weaker</td>
 </tr>
 <tr>
-<td>Section chunking by <code>##</code></td>
-<td>Real documents are PDFs, tables and scans without clean headings.</td>
+<td>Chunking on <code>##</code> headings</td>
+<td>Real documents are PDFs, tables and scans</td>
 </tr>
 <tr>
 <td>Regex for equipment IDs</td>
-<td>Real plants have many ID formats, aliases and typos.</td>
+<td>Real plants have many ID formats and typos</td>
 </tr>
 <tr>
-<td>Linear scan in BM25</td>
-<td>Needs an inverted index for large corpora.</td>
+<td>BM25 over every chunk</td>
+<td>Needs an inverted index</td>
 </tr>
 <tr>
-<td>Extractive answers</td>
-<td>Fine for short bullet lists; long procedures need synthesis.</td>
+<td>Quoting lines</td>
+<td>Works for short lists, not long procedures</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Known weaknesses in this prototype</strong></p>
+<p>Known weaknesses:</p>
 <ul>
-<li>Vocabulary mismatch (Q9, Q12): fails <em>safe</em> (declines), root cause documented.</li>
-<li>Coverage counts words, not question parts: a two-part question can get half an answer.</li>
-<li>Two named equipment IDs → the assistant asks for one at a time (gate 2b). Safe, but conservative: answering for both would be better.</li>
-<li>Evidence comes from the top chunk's document only: the P-104 incident and the P-104 manual are treated as unrelated (exposed by the reranker).</li>
-<li>Fragile passes: Q8 sits at 0.49 against a 0.50 threshold.</li>
+<li>Synonyms (Q9, Q12). Both decline rather than answer wrong.</li>
+<li>Coverage counts words, not parts of a question, so a two-part question can get half an answer.</li>
+<li>Two pumps named in one question: it asks for one at a time. Safe, but answering both would be better.</li>
+<li>Evidence only comes from one document, so the P-104 incident and the P-104 manual aren't combined.</li>
+<li>Q8 passes by 0.01.</li>
 </ul>
-<p><strong>Next steps (not built):</strong> a maintenance-engineer glossary for synonyms; build evidence from the same <em>equipment</em> rather than the
-same <em>document</em>, then retest the reranker; use a cross-encoder / NLI score for "does this passage answer the question?" (tested here only
-as a reorderer); a larger labelled question set; answering per named equipment.</p>
-<p><em>Reproduce:</em> <code>python run_eval.py</code> (report), <code>python -m pytest -q</code> (tests), <code>python ask.py "…"</code> (one question).</p>
+<p>Next: a synonym list from maintenance engineers; evidence from all documents about the same equipment, then the reranker again;
+a reranker or entailment score to decide whether to answer; more labelled questions.</p>
+<p>To reproduce: <code>python run_eval.py</code>, <code>python -m pytest -q</code>, <code>python ask.py "..."</code>.</p>
 </div>
 </div>
 </div>

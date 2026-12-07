@@ -8969,9 +8969,13 @@ number… anti-surge valve actuator", unanswerable) outscores most answerable qu
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="9.-Would-semantic-search-fix-it?-Tested,-with-a-rule-fixed-beforehand">9. Would semantic search fix it? Tested, with a rule fixed beforehand<a class="anchor-link" href="#9.-Would-semantic-search-fix-it?-Tested,-with-a-rule-fixed-beforehand">¶</a></h2><p>Hypothesis: the remaining misses are synonyms, so embeddings should help. <strong>Rule written before running:</strong> replace BM25 only
 if it keeps 0 unsafe answers <em>and</em> 8/8 official <em>and</em> has fewer missed answers.</p>
-<p>Model <code>BAAI/bge-small-en-v1.5</code> (65 MB, local, deterministic) via <code>fastembed</code>. Two parts, measured separately: a <strong>hybrid
-retriever</strong> (changes which chunks are found; score fusion and rank fusion, RRF) and a <strong>semantic coverage gate</strong> (accepts near-synonyms, each named in the reason).
-This part is optional and not re-run here (<code>python run_dense_experiment.py</code>); the tables below come from <code>results/dense_report.md</code>.</p>
+<p>Model <code>BAAI/bge-small-en-v1.5</code> (65 MB, local, deterministic) via <code>fastembed</code>. Three parts, each measured separately:</p>
+<ul>
+<li>a <strong>hybrid retriever</strong>, which changes which chunks are found (score fusion, and rank fusion RRF);</li>
+<li>a <strong>cross-encoder reranker</strong> (<code>ms-marco-MiniLM-L-6-v2</code>, 80 MB), which reads question and passage together and reorders the top 10;</li>
+<li>a <strong>semantic coverage gate</strong>, which accepts near-synonyms, each named in the reason.
+This part is optional and not re-run here (<code>python run_dense_experiment.py</code>); the tables below come from <code>results/dense_report.md</code>.</li>
+</ul>
 </div>
 </div>
 </div>
@@ -9030,6 +9034,24 @@ This part is optional and not re-run here (<code>python run_dense_experiment.py<
 <td>5/6</td>
 <td>2/30 (Q4, Q10)</td>
 <td>0.99</td>
+</tr>
+<tr>
+<td>BM25 → rerank</td>
+<td>5/6</td>
+<td>5/6</td>
+<td>6/6</td>
+<td>6/6</td>
+<td>1/30 (Q10)</td>
+<td>n/a (reorders only)</td>
+</tr>
+<tr>
+<td>RRF → rerank</td>
+<td>5/6</td>
+<td>5/6</td>
+<td>6/6</td>
+<td>6/6</td>
+<td>1/30 (Q10)</td>
+<td>n/a (reorders only)</td>
 </tr>
 </tbody>
 </table>
@@ -9132,6 +9154,46 @@ This part is optional and not re-run here (<code>python run_dense_experiment.py<
 <td>3/3</td>
 <td>Q1 ✗</td>
 </tr>
+<tr>
+<td>BM25 → rerank</td>
+<td>lexical</td>
+<td>7/8</td>
+<td>4/6</td>
+<td>0</td>
+<td>3 (Q1, Q9, Q12)</td>
+<td>3/3</td>
+<td>Q1 ✗</td>
+</tr>
+<tr>
+<td>BM25 → rerank</td>
+<td>semantic</td>
+<td>7/8</td>
+<td>4/6</td>
+<td>0</td>
+<td>3 (Q1, Q9, Q12)</td>
+<td>3/3</td>
+<td>Q1 ✗</td>
+</tr>
+<tr>
+<td>RRF → rerank</td>
+<td>lexical</td>
+<td>7/8</td>
+<td>4/6</td>
+<td>0</td>
+<td>3 (Q1, Q9, Q12)</td>
+<td>3/3</td>
+<td>Q1 ✗</td>
+</tr>
+<tr>
+<td>RRF → rerank</td>
+<td>semantic</td>
+<td>7/8</td>
+<td>4/6</td>
+<td>0</td>
+<td>3 (Q1, Q9, Q12)</td>
+<td>3/3</td>
+<td>Q1 ✗</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -9163,9 +9225,14 @@ scores above the real synonyms (0.75–0.78). No bar separates good matches from
 looking at the results, which would be fitting the threshold to Q9.</li>
 <li>Rank fusion (RRF, k = 60) loses Q1 the same way. It also flattens the score ratios the gates read: the runner-up scores
 a median 0.99 of the top, against 0.76 with BM25, so "nearly as strong as the top" stops meaning anything.</li>
+<li>The <strong>reranker gives the best retrieval of all</strong> (every needed section in the top 3: 6/6) and <strong>still loses Q1</strong>. The trace shows why:
+it puts the incident's <em>Corrective Actions</em> first (5.14 vs 4.68), and gate 4 keeps evidence from the top chunk's <strong>document</strong>
+only, so both needed pump-manual sections are dropped although they are in the top 3. The fault is my evidence rule, not the reranker.</li>
 <li>As an abstain signal, cosine similarity needs a bar that keeps <strong>1/6</strong> answerable questions (coverage keeps 4/6).</li>
 </ul>
-<p><strong>Lesson:</strong> similarity answers <em>"is this about the same thing?"</em>; abstaining needs <em>"does this contain the answer?"</em>.</p>
+<p><strong>Lessons.</strong> Similarity answers <em>"is this about the same thing?"</em>; abstaining needs <em>"does this contain the answer?"</em>.
+And the gates were designed around BM25's behaviour, so these runs test whether a retriever <em>fits this decision layer</em>, not which
+retriever is best in general: a better ranking can still lose end to end.</p>
 </div>
 </div>
 </div>
@@ -9216,10 +9283,12 @@ carries over. The <strong>numbers</strong> don't: 13 chunks and 14 questions can
 <li>Vocabulary mismatch (Q9, Q12): fails <em>safe</em> (declines), root cause documented.</li>
 <li>Coverage counts words, not question parts: a two-part question can get half an answer.</li>
 <li>Two named equipment IDs → the assistant asks for one at a time (gate 2b). Safe, but conservative: answering for both would be better.</li>
+<li>Evidence comes from the top chunk's document only: the P-104 incident and the P-104 manual are treated as unrelated (exposed by the reranker).</li>
 <li>Fragile passes: Q8 sits at 0.49 against a 0.50 threshold.</li>
 </ul>
-<p><strong>Next steps (not built):</strong> a maintenance-engineer glossary for synonyms; a cross-encoder / NLI model for "does this passage
-answer the question?"; a larger labelled question set; answering per named equipment.</p>
+<p><strong>Next steps (not built):</strong> a maintenance-engineer glossary for synonyms; build evidence from the same <em>equipment</em> rather than the
+same <em>document</em>, then retest the reranker; use a cross-encoder / NLI score for "does this passage answer the question?" (tested here only
+as a reorderer); a larger labelled question set; answering per named equipment.</p>
 <p><em>Reproduce:</em> <code>python run_eval.py</code> (report), <code>python -m pytest -q</code> (tests), <code>python ask.py "…"</code> (one question).</p>
 </div>
 </div>

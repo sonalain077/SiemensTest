@@ -112,7 +112,7 @@ def threshold_sweep(index: BM25Index, questions: list[dict], baseline: list[Row]
 
 
 def signal_comparison(index: BM25Index, questions: list[dict]) -> list[str]:
-    """Why gate 5 uses coverage rather than a minimum BM25 score (the plan's first idea).
+    """Why gate 5 uses coverage rather than a minimum BM25 score (my first idea).
 
     With the coverage gate switched off (min_coverage=0), the questions that end in an answer are
     exactly those where gate 5 alone decides. For each signal, the strictest setting that answers

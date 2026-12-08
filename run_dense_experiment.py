@@ -1,6 +1,6 @@
 """Stretch experiment: does semantic matching (dense / hybrid) beat BM25 here?
 
-    pip install -r requirements-dense.txt      # once; the model (65 MB) downloads on first run
+    pip install fastembed                      # once; two small models (about 150 MB) download on first run
     python run_dense_experiment.py             # writes results/dense_report.md
 
 Decision rule, fixed before running: a variant replaces the BM25 baseline only if

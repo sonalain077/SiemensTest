@@ -1,7 +1,7 @@
 """Dense experiment tests: the comparison is fair (one variable at a time) and stays traceable.
 
 Skipped unless the optional dependency and the model are present, so the core suite never needs
-a download (pip install -r requirements-dense.txt; python run_dense_experiment.py).
+a download (pip install fastembed; python run_dense_experiment.py).
 """
 import pytest
 

@@ -1,1 +1,0 @@
-fastembed>=0.9   # optional: only for run_dense_experiment.py (ONNX, no PyTorch)

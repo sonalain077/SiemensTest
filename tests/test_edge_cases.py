@@ -1,6 +1,6 @@
-"""Edge cases (PLAN Phase 6): bad input gives a clean result, never an exception.
+"""Edge cases: bad input gives a clean result, never an exception.
 
-The plan's checklist, and where each item is tested:
+The basic cases, and where each one is tested:
   empty file, whitespace-only file ... test_ingest.py::test_empty_and_whitespace_files_are_skipped_not_crashing
   file without headings .............. test_ingest.py::test_file_without_headings_falls_back_to_paragraphs
   missing corpus folder .............. test_ingest.py::test_missing_folder_returns_empty_corpus
@@ -8,7 +8,7 @@ The plan's checklist, and where each item is tested:
   empty / stopword-only question ..... test_decide.py::test_gate1_no_content_words_abstains
   nonsense question ("xyzzy") ........ test_decide.py::test_zero_match_abstains
   k larger than the chunk count ...... test_retrieve.py::test_k_bounds
-This file adds what the checklist missed: an existing but empty folder, undecodable bytes, non-text files,
+This file adds what those basic cases miss: an existing but empty folder, undecodable bytes, non-text files,
 a corpus made only of the odd fixtures, odd questions through the whole pipeline, and the command line itself.
 """
 import subprocess
@@ -94,7 +94,7 @@ def test_command_line_handles_an_empty_question(arg):
 # --- two named equipment IDs ---------------------------------------------------------------------
 
 def test_two_pieces_of_equipment_are_never_answered_about_only_one(setup):
-    """Found in Phase 6 as a half-answer reporting 100%; fixed by gate 2b (ask one at a time)."""
+    """This used to give a half-answer reporting 100%; gate 2b now asks for one at a time."""
     d = setup[1].decide("What are the alarm thresholds of P-104 and P-105?")
     assert d.status == CLARIFY and "P-104" in d.reason and "P-105" in d.reason
 

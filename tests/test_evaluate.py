@@ -1,4 +1,4 @@
-"""Evaluation tests: the scoring rules, plus regression guards for the guarantees found in Phase 4."""
+"""Evaluation tests: the scoring rules, plus regression guards for the safety guarantees."""
 import pytest
 
 from assistant import config

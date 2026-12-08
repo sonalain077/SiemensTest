@@ -1,4 +1,0 @@
-# Optional: only to rebuild/run the walkthrough notebook (the core needs none of this)
-ipykernel>=6
-nbconvert>=7
-nbformat>=5

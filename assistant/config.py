@@ -23,8 +23,8 @@ SUPPORTED_EXTENSIONS = (".md", ".txt")
 CHUNK_MODE = "section"
 
 # Equipment and incident identifiers: P-104, C-202, CT-301, INC-2026-041.
-# One pattern, reused for document metadata (now), whole-token IDs in retrieval (Phase 2)
-# and the entity gates (Phase 3). The incident form is tried first so "INC-2026-041" is not
+# One pattern, reused for document metadata, whole-token IDs in retrieval and the entity
+# gates. The incident form is tried first so "INC-2026-041" is not
 # partly matched as "INC-202".
 ENTITY_PATTERN = r"\b(?:INC-\d{4}-\d{3}|[A-Z]{1,3}-\d{3})\b"
 
@@ -47,7 +47,7 @@ USE_STEMMING = True
 TOP_K = 3
 
 # --- Decision gates (answer / clarify / abstain) ---------------------------------------------
-# Values set by reasoning before looking at results; a sensitivity sweep is reported in Phase 4.
+# Values set by reasoning before looking at results; run_eval.py reports a sensitivity sweep.
 # With 13 questions, tuning these to the eval set would only measure how well we fit it.
 
 # Abstain if the evidence holds less than this share of the question's IDF-weighted content.
@@ -77,7 +77,7 @@ can could should would will shall may might must
 any some all each other such no not only own same so than too very just
 """.split())
 
-# --- Dense / hybrid experiment (optional: requirements-dense.txt, assistant/dense.py) ---------
+# --- Dense / hybrid experiment (optional: pip install fastembed) ---------
 # The core assistant never uses these. They exist so run_dense_experiment.py can compare.
 
 # Small English retrieval model (384-d, ~33M parameters, 65 MB, runs on CPU through ONNX). Chosen

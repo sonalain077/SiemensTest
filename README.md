@@ -39,8 +39,8 @@ python run_eval.py                            # full traces and metrics, written
 python -m pytest -q                           # 82 tests, plus 6 for the optional experiments
 ```
 
-The semantic-search experiments are optional: `pip install -r requirements-dense.txt`, then `python run_dense_experiment.py`
-(downloads two small models, about 150 MB, the first time). `requirements-notebook.txt` is only needed to re-run the notebook.
+The semantic-search experiments are optional: `pip install fastembed`, then `python run_dense_experiment.py`
+(downloads two small models, about 150 MB, the first time). Re-running the notebook also needs `pip install jupyter`.
 
 ## How it works
 

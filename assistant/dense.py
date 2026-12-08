@@ -1,14 +1,16 @@
-"""Optional dense / hybrid experiment (PLAN stretch). Not used by the core assistant.
+"""Optional semantic-search experiments. Not used by the core assistant.
 
-Needs `pip install -r requirements-dense.txt` and a one-time 65 MB model download. Two ways to add
-semantic matching, tested separately so each effect can be measured on its own:
+Needs `pip install fastembed` and a one-time download of two small models (about 150 MB). Each class
+changes one thing, so each effect can be measured on its own:
 
-1. HybridIndex: changes *which chunks are retrieved*. The score mixes BM25 with embedding cosine.
-2. SemanticDecider: changes *whether the evidence is judged sufficient*. The coverage gate also
-   accepts a near-synonym ("changed" ~ "replace") when the exact word is missing.
+- HybridIndex: which chunks are retrieved. The score mixes BM25 with embedding cosine.
+- RRFIndex: the same two rankings, fused by rank instead of score.
+- RerankIndex: a cross-encoder rereads the top candidates and reorders them.
+- SemanticDecider: whether the evidence is judged sufficient. The coverage check also accepts a
+  near-synonym ("changed" ~ "replace") when the exact word is missing.
 
-Phase 5 showed why (2) matters: for Q9 the right chunk was already retrieved and the lexical
-coverage gate rejected it. A better retriever alone can't fix that.
+SemanticDecider exists because for Q9 the right chunk was already retrieved and the keyword
+coverage check rejected it. A better retriever alone can't fix that.
 """
 from __future__ import annotations
 

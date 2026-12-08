@@ -8092,7 +8092,7 @@ Root Cause &amp; Contributing Factors
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="4.-Retrieval">4. Retrieval<a class="anchor-link" href="#4.-Retrieval">¶</a></h2><p>BM25, which I wrote myself (about 40 lines, checked in the tests against a score computed by hand). I chose keyword search because
+<h2 id="4.-Retrieval">4. Retrieval<a class="anchor-link" href="#4.-Retrieval">¶</a></h2><p>BM25, which I wrote myself (about 40 lines, checked against a score computed by hand). I chose keyword search because
 exact tokens matter here (P-104 vs P-105, 80 C vs 85 C) and because each score shows which words matched. The tokenizer keeps IDs
 like <code>p-104</code> as one token and does light stemming.</p>
 </div>
@@ -8235,8 +8235,7 @@ identify the incident from the words that say what's being asked, which is why t
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>Coverage is the share of the question's words found in the evidence, weighted by how rare each word is (IDF), since the words
-that matter (<code>trip</code>, <code>limit</code>, <code>vendor</code>) tend to be rare. Answers are quoted lines, and a test checks that every quoted line really
-appears in its source.</p>
+that matter (<code>trip</code>, <code>limit</code>, <code>vendor</code>) tend to be rare. Answers are lines copied word for word from the source, never rewritten.</p>
 </div>
 </div>
 </div>
@@ -8736,7 +8735,7 @@ Needed:
 three sections and hide that Q7 is ambiguous; single bullets let one section take the whole top 3. Only section chunks have no
 unsafe answer.</p>
 <h3 id="Coverage-threshold">Coverage threshold<a class="anchor-link" href="#Coverage-threshold">¶</a></h3><p>I picked 0.50 before running anything; the sweep is there to check it. It also found a bug: raising the threshold once turned Q7
-into an unsafe answer, because the ambiguity rule reused it. That's fixed and covered by a test.</p>
+into an unsafe answer, because the ambiguity rule reused it. That's fixed.</p>
 </div>
 </div>
 </div>
@@ -9274,7 +9273,7 @@ were built around BM25, a better ranker doesn't help by itself; rule 4 would hav
 </ul>
 <p>Next: a synonym list from maintenance engineers; evidence from all documents about the same equipment, then the reranker again;
 a reranker or entailment score to decide whether to answer; more labelled questions.</p>
-<p>To reproduce: <code>python run_eval.py</code>, <code>python -m pytest -q</code>, <code>python ask.py "..."</code>.</p>
+<p>To reproduce: <code>python run_eval.py</code>, <code>python ask.py "..."</code>.</p>
 </div>
 </div>
 </div>

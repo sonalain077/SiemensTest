@@ -27,16 +27,12 @@ outputs. `notebooks/walkthrough.html` is the same without the code, to open in a
 
 ## Setup
 
-Python 3.10 or newer. I developed and tested it on 3.13 only. The core needs nothing but `pytest`.
+Python 3.10 or newer, I developed it on 3.13. It only uses the standard library, so there is nothing to install.
 
-```powershell
-python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.txt    # Windows
-# python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt   # macOS / Linux
-
+```
 python ask.py "What oil does P-104 use?"      # one question
 python ask.py --all                           # all eval questions, one line each
 python run_eval.py                            # full traces and metrics, written to results/eval_report.md
-python -m pytest -q                           # 82 tests, plus 6 for the optional experiments
 ```
 
 The semantic-search experiments are optional: `pip install fastembed`, then `python run_dense_experiment.py`
@@ -52,7 +48,7 @@ question -> tokenize -> BM25 over section chunks -> decision rules -> answer / c
 from the document title. I index the title together with the section, but only quote the section text. Without the title, the
 incident's root-cause section can't be found for "what caused the P-104 trip?", because it never mentions P-104.
 
-**Retrieval.** BM25 with the usual defaults (k1 = 1.5, b = 0.75). I wrote it myself (about 40 lines) and test it against a score
+**Retrieval.** BM25 with the usual defaults (k1 = 1.5, b = 0.75). I wrote it myself (about 40 lines) and checked it against a score
 computed by hand. The tokenizer keeps IDs like `P-104` as one token and does light stemming. I went with keyword search because the
 exact tokens matter most here (P-104 vs P-105, 80 C vs 85 C) and because you can see which words matched. I did try embeddings,
 see Experiments.
@@ -145,7 +141,7 @@ Each one changes a single thing and keeps the rest as is.
   top 3. I kept section chunks.
 - **Coverage threshold**, from 0.30 to 0.70. Below 0.50 unsafe answers show up (Q5, Q8, Q10). 0.50 and 0.55 give the same results,
   and above that the system starts declining answerable questions. I had picked 0.50 before running anything; the sweep agrees.
-  It also turned up a bug: raising the threshold once made Q7 an unsafe answer. That's fixed, with a test so it can't come back.
+  It also turned up a bug: raising the threshold once made Q7 an unsafe answer. That's fixed: the sweep now shows no unsafe answer from 0.50 up.
 - **Semantic search** (`run_dense_experiment.py`, report in `results/dense_report.md`). I fixed the rule before running: switch only
   if there are still no unsafe answers, still 8/8 official, and fewer missed answers. Nothing passed:
   - mixing BM25 with embeddings (`bge-small-en-v1.5`) ranks a bit better on its own, but loses Q1;
@@ -211,7 +207,6 @@ assistant/dense.py      embeddings, RRF, reranker (experiments only)
 ask.py, run_eval.py     one question / full evaluation
 run_dense_experiment.py semantic-search experiments
 data/                   documents and eval_questions.json (Q1-Q8 provided, Q9-Q14 added)
-tests/                  tests, including empty files, odd questions and the command line
 notebooks/              walkthrough
 results/                generated reports
 ```

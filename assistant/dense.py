@@ -48,7 +48,7 @@ class HybridIndex(BM25Index):
 
     Both parts are scaled per query so the top chunk is 1, which keeps BM25's score *ratios*
     intact (dividing by the max doesn't change them). That's why alpha=1 reproduces BM25
-    exactly, including the ratio-based gates; a test checks it.
+    exactly, including the ratio-based gates.
     """
 
     def __init__(self, chunks: list[Chunk], embedder: Embedder,

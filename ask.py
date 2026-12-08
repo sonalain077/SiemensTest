@@ -1,6 +1,6 @@
 """Ask the assistant a question, or run every eval question as a one-line-each table.
 
-    python ask.py "What oil grade does P-104 use?"
+    python ask.py "What oil does P-104 use?"
     python ask.py --all            (full traces and metrics: python run_eval.py)
 """
 from __future__ import annotations

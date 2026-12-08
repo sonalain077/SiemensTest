@@ -192,7 +192,8 @@ The way of working carries over (measure, change one thing at a time, watch unsa
 2. Take evidence from all documents about the same equipment, not only the same document, then try the reranker again.
 3. Use a reranker or entailment score to decide whether a passage really answers the question.
 4. More labelled questions, so thresholds can be set on data.
-5. Answer for each pump when two are named, and check that every needed section is cited.
+5. Split two-part questions (two pumps, or cause and fix) into sub-questions, each checked on its own, and check that every
+   needed section is cited.
 
 ## Repository
 

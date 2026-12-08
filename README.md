@@ -22,7 +22,8 @@ ABSTAIN: I can't answer this from the documents.
   Reason: No document mentions INC-2026-119.
 ```
 
-The quickest overview is `notebooks/walkthrough.html` (or the `.ipynb`, which runs the actual code).
+The quickest overview is [`notebooks/walkthrough.ipynb`](notebooks/walkthrough.ipynb), which GitHub shows with all its
+outputs. `notebooks/walkthrough.html` is the same without the code, to open in a browser after downloading.
 
 ## Setup
 

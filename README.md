@@ -35,7 +35,7 @@ python ask.py --all                           # all eval questions, one line eac
 python run_eval.py                            # full traces and metrics, written to results/eval_report.md
 ```
 
-The semantic-search experiments are optional: `pip install fastembed`, then `python run_dense_experiment.py`
+The semantic-search experiments are optional: `pip install -r requirements.txt`, then `python run_dense_experiment.py`
 (downloads two small models, about 150 MB, the first time). Re-running the notebook also needs `pip install jupyter`.
 
 ## How it works

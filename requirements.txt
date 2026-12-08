@@ -1,0 +1,5 @@
+# Only needed for the optional semantic-search experiment (assistant/dense.py, run_dense_experiment.py).
+# The assistant itself (ask.py, run_eval.py) uses the standard library and needs nothing from this file.
+# Versions are pinned because a different embedding library or model version can change the scores.
+fastembed==0.9.1
+numpy==2.5.5

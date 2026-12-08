@@ -1,6 +1,6 @@
 """Optional semantic-search experiments. Not used by the core assistant.
 
-Needs `pip install fastembed` and a one-time download of two small models (about 150 MB). Each class
+Needs `pip install -r requirements.txt` and a one-time download of two small models (about 150 MB). Each class
 changes one thing, so each effect can be measured on its own:
 
 - HybridIndex: which chunks are retrieved. The score mixes BM25 with embedding cosine.
